@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Moss &amp; Ember</title>
+<style>
+:root{--bg:#1f2e27;--bg2:#2a3d34;--paper:#efe6d2;--ink:#1c1b17;--ember:#e0662f;--moss:#8fb07a;--muted:#a9b8ac;--line:#3d5448;--line2:#5d7a69;--fill:#33493e;--text:#efe6d2}
+:root[data-theme=midnight]{--bg:#14172b;--bg2:#1f2442;--paper:#e8e6f5;--ink:#14172b;--ember:#f2b84b;--moss:#8ea2ff;--muted:#a3a8c9;--line:#373e6b;--line2:#5560a3;--fill:#2a3160;--text:#e8e6f5}
+:root[data-theme=ocean]{--bg:#0f2f3a;--bg2:#17475a;--paper:#e6f6f5;--ink:#0b2530;--ember:#ff8a5c;--moss:#5fd0c0;--muted:#9ccbd0;--line:#2c6a7e;--line2:#3f93a8;--fill:#1e5a70;--text:#e6f6f5}
+:root[data-theme=sunrise]{--bg:#fbefe0;--bg2:#f6dfc6;--paper:#fffaf2;--ink:#3a2418;--ember:#c4491a;--moss:#4f7230;--muted:#6f5646;--line:#e2c4a3;--line2:#c99a6a;--fill:#f9e6cf;--text:#3a2418}
+:root[data-theme=blossom]{--bg:#fdeef3;--bg2:#f8d7e3;--paper:#fff7fa;--ink:#43202f;--ember:#b82a63;--moss:#5f8040;--muted:#7a4e62;--line:#eab5c8;--line2:#d98aa7;--fill:#fbe0ea;--text:#43202f}
+html.big{font-size:125%}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:"Iowan Old Style",Palatino,"Palatino Linotype",Georgia,serif}
+body{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+main{max-width:720px;margin:0 auto;padding:14px 14px 40px}
+header{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+h1{margin:0;font-size:1.6rem;font-weight:700;letter-spacing:.01em}
+h1 span{color:var(--ember)}
+#count{color:var(--muted);font-size:.95rem}
+.bench{margin:14px 0;background:var(--bg2);border:2px solid var(--line);border-radius:18px;padding:14px;display:flex;align-items:center;justify-content:center;gap:10px}
+.slot{width:84px;height:96px;border-radius:14px;border:2px dashed var(--line2);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:2.2rem;cursor:pointer;background:transparent;color:var(--text);font-family:inherit}
+.slot small{font-size:.8rem;margin-top:4px;color:var(--muted)}
+.slot.full{border-style:solid;border-color:var(--moss);background:var(--fill)}
+.op{font-size:1.6rem;color:var(--ember)}
+#msg{min-height:2.6em;text-align:center;margin:0 0 10px;font-size:1.1rem}
+#msg.good{color:var(--moss)}#msg.bad{color:var(--muted)}
+.bar{display:flex;gap:8px;margin-bottom:12px}
+input,select{flex:1;min-width:0;padding:11px 12px;border-radius:10px;border:2px solid var(--line);background:var(--bg2);color:var(--text);font:inherit;font-size:1rem}
+button.t{padding:11px 14px;border-radius:10px;border:0;background:var(--ember);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+button.t.alt{background:var(--line)}
+.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}
+.tile{background:var(--paper);color:var(--ink);border:0;border-radius:12px;padding:10px 4px 8px;font-family:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+.tile b{font-size:1.9rem;font-weight:400}
+.tile span{font-size:.8rem;font-weight:700}
+.tile:active{transform:scale(.96)}
+.tile.new{outline:3px solid var(--ember)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--ember);outline-offset:2px}
+footer{margin-top:24px;color:var(--muted);font-size:.85rem;text-align:center}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Moss <span>&amp;</span> Ember</h1><div id="count"></div></header>
+<div class="bar">
+  <select id="theme" aria-label="Theme">
+    <option value="moss">Theme: Moss &amp; Ember</option>
+    <option value="midnight">Theme: Midnight</option>
+    <option value="ocean">Theme: Ocean</option>
+    <option value="sunrise">Theme: Sunrise (light)</option>
+    <option value="blossom">Theme: Blossom (light)</option>
+  </select>
+  <button class="t alt" id="big">Bigger text</button>
+</div>
+<div class="bench" aria-label="Workbench">
+  <button class="slot" id="s0" aria-label="First slot">+<small>tap to clear</small></button>
+  <div class="op">+</div>
+  <button class="slot" id="s1" aria-label="Second slot">+<small>tap to clear</small></button>
+</div>
+<p id="msg" class="bad" role="status">Tap two things below to mix them.</p>
+<div class="bar">
+  <input id="q" type="search" placeholder="Find something you've made" aria-label="Search">
+  <button class="t" id="hint">Hint</button>
+  <button class="t alt" id="reset">Reset</button>
+</div>
+<div class="shelf" id="shelf"></div>
+<footer>Free to play. No ads, no accounts. Your progress is saved on this device.</footer>
+</main>
+<script>
+const E={
+earth:["🌍","Earth"],water:["💧","Water"],fire:["🔥","Fire"],air:["💨","Air"],
+steam:["♨️","Steam"],mud:["🟫","Mud"],dust:["🌫️","Dust"],lava:["🌋","Lava"],cloud:["☁️","Cloud"],rain:["🌧️","Rain"],
+storm:["⛈️","Storm"],lightning:["⚡","Lightning"],stone:["🪨","Stone"],sand:["🏖️","Sand"],glass:["🔍","Glass"],mountain:["⛰️","Mountain"],
+pond:["🪷","Pond"],lake:["🏞️","Lake"],river:["🏞️","River"],ocean:["🌊","Ocean"],wave:["🌊","Wave"],island:["🏝️","Island"],
+volcano:["🌋","Volcano"],wind:["🍃","Wind"],ice:["🧊","Ice"],snow:["❄️","Snow"],glacier:["🏔️","Glacier"],
+plant:["🌱","Plant"],seed:["🫘","Seed"],tree:["🌳","Tree"],forest:["🌲","Forest"],wood:["🪵","Wood"],metal:["🔩","Metal"],tool:["🔨","Tool"],
+grass:["🌾","Grass"],sky:["🌤️","Sky"],sun:["☀️","Sun"],flower:["🌸","Flower"],rainbow:["🌈","Rainbow"],moon:["🌙","Moon"],night:["🌃","Night"],star:["⭐","Star"],
+life:["✨","Life"],egg:["🥚","Egg"],fish:["🐟","Fish"],bird:["🐦","Bird"],worm:["🪱","Worm"],frog:["🐸","Frog"],animal:["🐾","Animal"],cow:["🐄","Cow"],
+human:["🧑","Human"],house:["🏠","House"],brick:["🧱","Brick"],wall:["🏯","Wall"],castle:["🏰","Castle"],city:["🌆","City"],
+boat:["⛵","Boat"],ship:["🚢","Ship"],bridge:["🌉","Bridge"],wheel:["🛞","Wheel"],cart:["🛒","Cart"],
+flour:["🥣","Flour"],dough:["🫓","Dough"],bread:["🍞","Bread"],cake:["🍰","Cake"],farm:["🚜","Farm"],garden:["🌷","Garden"],
+paper:["📄","Paper"],book:["📖","Book"],clock:["🕰️","Clock"],mirror:["🪞","Mirror"],lamp:["💡","Lamp"],coal:["⚫","Coal"],
+telescope:["🔭","Telescope"],potion:["🧪","Potion"],tea:["🍵","Tea"],snowman:["⛄","Snowman"],sandcastle:["🏖️","Sandcastle"],igloo:["🛖","Igloo"],
+fireworks:["🎆","Fireworks"],ghost:["👻","Ghost"],dragon:["🐉","Dragon"],phoenix:["🔥","Phoenix"],mermaid:["🧜","Mermaid"],fairy:["🧚","Fairy"],golem:["🗿","Golem"],
+electricity:["🔌","Electricity"],robot:["🤖","Robot"],computer:["💻","Computer"],swamp:["🐊","Swamp"],desert:["🏜️","Desert"],oasis:["🌴","Oasis"],
+beach:["⛱️","Beach"],cactus:["🌵","Cactus"],diamond:["💎","Diamond"],gold:["🥇","Gold"],treasure:["💰","Treasure"],pirate:["🏴‍☠️","Pirate"]
+};
+const R={};
+("water+fire:steam earth+water:mud earth+air:dust earth+fire:lava steam+air:cloud cloud+water:rain rain+air:storm storm+fire:lightning "+
+"lava+water:stone stone+air:sand sand+fire:glass stone+stone:mountain rain+earth:pond pond+water:lake pond+pond:river lake+lake:ocean "+
+"ocean+air:wave ocean+earth:island mountain+lava:volcano air+air:wind water+wind:ice ice+cloud:snow ice+mountain:glacier "+
+"rain+mud:plant plant+earth:seed seed+rain:tree tree+tree:forest tree+stone:wood stone+fire:metal metal+wood:tool plant+wind:grass "+
+"wind+cloud:sky fire+sky:sun plant+sun:flower rain+sun:rainbow sky+stone:moon sky+moon:night sky+lightning:star "+
+"mud+lightning:life life+stone:egg life+water:fish egg+sky:bird life+earth:worm pond+life:frog life+plant:animal animal+grass:cow animal+tool:human "+
+"human+wood:house mud+fire:brick brick+brick:wall house+wall:castle house+house:city wood+water:boat boat+ocean:ship wood+river:bridge "+
+"wood+tool:wheel wheel+wood:cart grass+stone:flour flour+water:dough dough+fire:bread bread+egg:cake human+seed:farm farm+flower:garden "+
+"wood+water:paper paper+paper:book metal+wheel:clock glass+metal:mirror glass+fire:lamp wood+fire:coal glass+tool:telescope glass+flower:potion "+
+"steam+plant:tea snow+human:snowman sand+castle:sandcastle ice+house:igloo star+fire:fireworks human+night:ghost bird+lava:dragon bird+fire:phoenix "+
+"fish+human:mermaid flower+bird:fairy stone+human:golem lightning+metal:electricity metal+life:robot electricity+glass:computer pond+plant:swamp "+
+"sand+sun:desert desert+water:oasis sand+ocean:beach desert+plant:cactus coal+mountain:diamond metal+sun:gold gold+island:treasure human+ship:pirate"
+).split(" ").forEach(s=>{const[p,r]=s.split(":"),[a,b]=p.split("+");R[[a,b].sort().join("+")]=r});
+
+/* ===== PERSONAL SECTION: edit this part! =====
+   Add your own things and recipes for Mom.
+   Elements:  id:["emoji","Name"]
+   Recipes:   "idA+idB":"resultId"   (any two existing ids, in any order)
+   Notes:     resultId:"a private message shown when she discovers it"
+   The examples below are placeholders. Replace them with real names, pets, places, and inside jokes. */
+const PERSONAL_ELEMENTS={
+  family:["👨‍👩‍👧","Family"],
+  heart:["❤️","Heart"],
+  hug:["🤗","Big Hug"],
+  teaparty:["🫖","Tea Party"],
+  sunday:["🥧","Sunday Dinner"]
+};
+const PERSONAL_RECIPES={
+  "human+house":"family",
+  "flower+human":"heart",
+  "family+heart":"hug",
+  "tea+garden":"teaparty",
+  "family+cake":"sunday"
+};
+const PERSONAL_NOTES={
+  hug:"A big hug! Somebody loves you very much. 🤗",
+  sunday:"Everyone around the table. The best recipe of all. 🥧"
+};
+Object.assign(E,PERSONAL_ELEMENTS);
+Object.keys(PERSONAL_RECIPES).forEach(k=>{const[a,b]=k.split("+");R[[a,b].sort().join("+")]=PERSONAL_RECIPES[k]});
+
+const KEY="mossember.v1";
+let found=["earth","water","fire","air"],fresh=null,slots=[null,null],lock=false;
+try{const s=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(s)&&s.length)found=s.filter(x=>E[x])}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(found))}catch(e){}};
+const $=id=>document.getElementById(id);
+
+function say(t,c){const m=$("msg");m.textContent=t;m.className=c||"bad"}
+function drawSlots(){[0,1].forEach(i=>{const b=$("s"+i),k=slots[i];
+  if(k){b.className="slot full";b.innerHTML=E[k][0]+"<small>"+E[k][1]+"</small>"}
+  else{b.className="slot";b.innerHTML="+<small>empty</small>"}})}
+function drawShelf(){
+  const q=$("q").value.trim().toLowerCase(),sh=$("shelf");sh.innerHTML="";
+  found.filter(k=>!q||E[k][1].toLowerCase().includes(q)).forEach(k=>{
+    const t=document.createElement("button");t.className="tile"+(k===fresh?" new":"");
+    t.innerHTML="<b>"+E[k][0]+"</b><span>"+E[k][1]+"</span>";t.onclick=()=>pick(k);sh.appendChild(t)});
+  $("count").textContent=found.length+" of "+Object.keys(E).length+" found";
+}
+function pick(k){
+  if(lock)return;
+  const i=slots[0]===null?0:(slots[1]===null?1:-1);
+  if(i<0)return;
+  slots[i]=k;drawSlots();
+  if(slots[1]!==null)mix();
+}
+function mix(){
+  lock=true;
+  const r=R[[...slots].sort().join("+")];
+  if(r&&!found.includes(r)){found.push(r);fresh=r;save();say(PERSONAL_NOTES[r]||("You made "+E[r][1]+"! "+E[r][0]),"good")}
+  else if(r){say("You already have "+E[r][1]+" "+E[r][0],"bad")}
+  else say("Nothing happens. Try something else.","bad");
+  setTimeout(()=>{slots=[null,null];lock=false;drawSlots();drawShelf()},950);
+}
+[0,1].forEach(i=>$("s"+i).onclick=()=>{if(!lock){slots[i]=null;drawSlots()}});
+$("q").oninput=drawShelf;
+$("hint").onclick=()=>{
+  const open=Object.keys(R).filter(k=>{const[a,b]=k.split("+");return !found.includes(R[k])&&found.includes(a)&&found.includes(b)});
+  if(!open.length){say("No hints left right now. Make something new to unlock more.","bad");return}
+  const k=open[Math.floor(Math.random()*open.length)],[a,b]=k.split("+");
+  say("Try "+E[a][1]+" "+E[a][0]+" with "+E[b][1]+" "+E[b][0],"good");
+};
+$("reset").onclick=()=>{if(confirm("Start over? This erases everything you've found.")){found=["earth","water","fire","air"];fresh=null;save();drawShelf();say("Fresh start. Tap two things to mix them.","bad")}};
+const PK="mossember.prefs";let P={theme:"moss",big:false};
+try{Object.assign(P,JSON.parse(localStorage.getItem(PK))||{})}catch(e){}
+function applyPrefs(){const d=document.documentElement;
+  if(P.theme==="moss")delete d.dataset.theme;else d.dataset.theme=P.theme;
+  d.classList.toggle("big",!!P.big);$("theme").value=P.theme;
+  $("big").textContent=P.big?"Smaller text":"Bigger text";
+  try{localStorage.setItem(PK,JSON.stringify(P))}catch(e){}}
+$("theme").onchange=e=>{P.theme=e.target.value;applyPrefs()};
+$("big").onclick=()=>{P.big=!P.big;applyPrefs()};
+applyPrefs();
+drawSlots();drawShelf();
+</script>
+</body>
+</html>
