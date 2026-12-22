@@ -48,6 +48,12 @@ h1 span{color:var(--ember)}
 .ctl svg,.gl{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .share-banner{position:absolute;top:82px;left:50%;transform:translateX(-50%);z-index:12;width:min(92%,520px);display:none;padding:10px 14px;border:2px solid var(--ember);border-radius:16px;background:var(--paper);color:var(--ink);font-weight:700;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.16)}
 .share-banner.show{display:block}
+.leader-preview{display:flex;align-items:center;gap:8px;min-height:34px;padding:2px 14px 0;color:var(--muted);font-size:.78rem}
+.leader-preview strong{flex:none;color:var(--text);font-size:.82rem}
+.leader-preview-list{display:flex;align-items:center;gap:7px;min-width:0;flex:1;overflow-x:auto;white-space:nowrap}
+.leader-chip{padding:4px 8px;border-radius:12px;background:var(--fill);color:var(--text)}
+.leader-chip b{color:var(--ember)}
+.leader-preview button{flex:none;border:0;background:transparent;color:var(--ember);font:inherit;font-weight:700;cursor:pointer}
 .login-panel,.leader-panel,.encyclopedia-panel{width:min(92vw,520px)}
 .player-row{display:flex;justify-content:space-between;gap:12px;padding:9px 10px;border-bottom:1px solid var(--line)}
 .player-row strong{color:var(--ember)}
@@ -102,6 +108,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <div id="app">
 <header><h1><svg viewBox="0 0 24 24"><path d="M5 20C5 11 10 5 20 4c0 10-5 15-15 16zM5 20L14 11"/></svg>Moss <span>&amp;</span> Ember</h1><div id="count"></div></header>
 <div class="prog"><i id="bar"></i></div>
+<div class="leader-preview" aria-label="Kocher Leadership Board preview"><strong>Kocher Leaders</strong><div id="leaderPreviewList" class="leader-preview-list"></div><button id="leaderPreviewMore" type="button">View all</button></div>
 <div class="share-banner" id="shareBanner" role="status"></div>
 <div class="stage">
   <svg id="land" viewBox="0 0 400 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
@@ -571,6 +578,7 @@ const playerProfiles=()=>{try{return JSON.parse(localStorage.getItem(PLAYERS_KEY
 const saveProfile=()=>{if(!player)return;
   const players=playerProfiles();player.items=found.length;player.updated=Date.now();players[player.name]=player;
   try{localStorage.setItem(PLAYERS_KEY,JSON.stringify(players));localStorage.setItem(PLAYER_KEY,JSON.stringify(player))}catch(e){}
+  if(typeof renderLeaderboard==="function")renderLeaderboard();
 };
 let recent=[];
 try{recent=JSON.parse(localStorage.getItem("mossember.recent"))||[]}catch(e){}
@@ -659,9 +667,11 @@ function renderLeaderboard(){
   if(player)players[player.name]=player;
   const rows=Object.values(players).sort((a,b)=>(b.items||0)-(a.items||0)||(a.name||"").localeCompare(b.name||""));
   $("leaderList").innerHTML=rows.length?rows.map((p,i)=>'<div class="player-row"><span>'+ (i+1)+'. '+escapeHtml(p.name||"Unknown")+'</span><strong>'+((p.items||0))+' items</strong></div>').join(""):'<p class="note">No players yet. Sign in to join the board.</p>';
+  $("leaderPreviewList").innerHTML=rows.length?rows.slice(0,3).map((p,i)=>'<span class="leader-chip">'+(i+1)+'. '+escapeHtml(p.name||"Unknown")+' <b>'+((p.items||0))+'</b></span>').join(""):'<span>No players yet</span>';
 }
 function escapeHtml(s){const e=document.createElement("span");e.textContent=s;return e.innerHTML}
 $("leaderBtn").onclick=()=>{renderLeaderboard();$("leader").classList.add("on")};
+$("leaderPreviewMore").onclick=()=>$("leaderBtn").click();
 $("leaderClose").onclick=()=>$("leader").classList.remove("on");
 $("loginSave").onclick=()=>{
   const name=$("loginName").value.trim().replace(/\s+/g," "),password=$("loginPassword").value;
@@ -712,6 +722,7 @@ $("encycBtn").onclick=()=>{$("encyc").classList.add("on");renderEncyclopediaHome
 $("encycClose").onclick=()=>$("encyc").classList.remove("on");
 $("encycHomeTab").onclick=()=>{$("encycHome").hidden=false;$("encycItems").hidden=true;renderEncyclopediaHome()};
 $("encycItemsTab").onclick=()=>{$("encycHome").hidden=true;$("encycItems").hidden=false;renderEncyclopediaItems()};
+addEventListener("storage",e=>{if(e.key===PLAYERS_KEY)renderLeaderboard()});
 function paintLand(){
   const WS=[["#c9573a",60,90,92],["#d9a24a",340,140,82],["#6a8fae",90,430,100],["#6f9a86",340,520,88],["#d9a24a",30,575,58],["#8e6a8a",372,330,52]];
   const wash=WS.map((w,i)=>'<path d="'+blob(11+i*7,w[3],w[1],w[2])+'" fill="'+w[0]+'" opacity=".22" filter="url(#bleed)"/><path d="'+blob(40+i*5,w[3]*.6,w[1]+8,w[2]-6)+'" fill="'+w[0]+'" opacity=".16" filter="url(#bleed)"/>').join("");
@@ -772,7 +783,7 @@ $("msave").onclick=()=>{
   if(shareChannel)shareChannel.postMessage({type:"recipe",player:player&&player.name||"A player",things:CU.things,recipe:[a,b,r]});
   $("maker").classList.remove("on");$("mn").value="";
   spawn(a);spawn(b);toast("Saved! Drag "+E[a][1]+" onto "+E[b][1]+" to make "+E[r][1]+".","new")};
-paintLand();applyPrefs();drawTray();
+paintLand();applyPrefs();drawTray();renderLeaderboard();
 </script>
 </body>
 </html>
