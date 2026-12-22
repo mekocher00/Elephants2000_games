@@ -46,6 +46,21 @@ h1 span{color:var(--ember)}
 .ctl button:nth-child(2){border-radius:44% 56% 42% 58%/55% 45% 55% 45%}
 .ctl button:nth-child(3){border-radius:52% 48% 60% 40%/42% 58% 42% 58%}
 .ctl svg,.gl{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.share-banner{position:absolute;top:82px;left:50%;transform:translateX(-50%);z-index:12;width:min(92%,520px);display:none;padding:10px 14px;border:2px solid var(--ember);border-radius:16px;background:var(--paper);color:var(--ink);font-weight:700;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.16)}
+.share-banner.show{display:block}
+.login-panel,.leader-panel,.encyclopedia-panel{width:min(92vw,520px)}
+.player-row{display:flex;justify-content:space-between;gap:12px;padding:9px 10px;border-bottom:1px solid var(--line)}
+.player-row strong{color:var(--ember)}
+.encyc-home,.encyc-items{display:grid;gap:10px}
+.encyc-stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.encyc-stat{padding:10px;border:1px solid var(--line);border-radius:14px;text-align:center;background:var(--fill)}
+.encyc-stat b{display:block;font-size:1.35rem;color:var(--ember)}
+.encyc-tags{display:flex;flex-wrap:wrap;gap:6px}
+.encyc-tags button{border:1px solid var(--line2);background:var(--fill);color:var(--text);border-radius:999px;padding:6px 9px;font:inherit;cursor:pointer}
+.encyc-list{max-height:260px;overflow:auto;display:grid;gap:6px}
+.encyc-item{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;padding:7px;background:var(--fill);color:var(--text);font:inherit;cursor:pointer;text-align:left}
+.encyc-item .ti{width:46px;height:46px}
+.encyc-detail{border-top:1px solid var(--line);padding-top:10px}
 .toast{position:absolute;left:14px;right:14px;bottom:14px;text-align:center;padding:11px 16px;border-radius:22px 30px 24px 28px/28px 22px 30px 24px;background:var(--paper);color:var(--ink);font-weight:700;opacity:0;transition:opacity .25s;pointer-events:none;z-index:6}
 .toast.show{opacity:1}.toast.new{border:3px solid var(--ember)}
 #tray{position:relative;margin-top:22px;background:var(--bg2);padding:6px 0 calc(8px + env(safe-area-inset-bottom));height:36%;min-height:205px;max-height:320px;display:flex;flex-direction:column}
@@ -87,6 +102,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <div id="app">
 <header><h1><svg viewBox="0 0 24 24"><path d="M5 20C5 11 10 5 20 4c0 10-5 15-15 16zM5 20L14 11"/></svg>Moss <span>&amp;</span> Ember</h1><div id="count"></div></header>
 <div class="prog"><i id="bar"></i></div>
+<div class="share-banner" id="shareBanner" role="status"></div>
 <div class="stage">
   <svg id="land" viewBox="0 0 400 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
   <div id="board"></div>
@@ -95,6 +111,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
     <button id="make" aria-label="Make your own recipe"><svg viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/></svg></button>
     <button id="clear" aria-label="Clear the table"><svg viewBox="0 0 24 24"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"/></svg></button>
     <button id="gear" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M12 8.5a3.5 3.5 0 1 0 .01 0zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M5 19l2-2"/></svg></button>
+    <button id="leaderBtn" aria-label="Kocher Leadership Board">🏆</button>
+    <button id="encycBtn" aria-label="Encyclopedia">📖</button>
   </div>
   <div class="toast" id="toast" role="status"></div>
 </div>
@@ -123,6 +141,39 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
     <ul id="mine"></ul>
   </div>
 </div>
+<div class="scrim" id="login">
+  <div class="panel login-panel">
+    <h2>Welcome to Moss &amp; Ember</h2>
+    <label>Player name<input id="loginName" maxlength="24" autocomplete="nickname" placeholder="Your name"></label>
+    <label>Password<input id="loginPassword" type="password" autocomplete="current-password" placeholder="Enter 1234"></label>
+    <p class="note" id="loginMsg">Sign in to save progress and join the Kocher Leadership Board.</p>
+    <button class="t" id="loginSave">Sign in</button>
+  </div>
+</div>
+<div class="scrim" id="leader">
+  <div class="panel leader-panel">
+    <h2>Kocher Leadership Board</h2>
+    <div id="leaderList"></div>
+    <button class="t alt" id="leaderClose">Close</button>
+  </div>
+</div>
+<div class="scrim" id="encyc">
+  <div class="panel encyclopedia-panel">
+    <h2>Encyclopedia</h2>
+    <div class="trayhead">
+      <button class="t alt" id="encycHomeTab">Home</button>
+      <button class="t alt" id="encycItemsTab">Items</button>
+    </div>
+    <div id="encycHome" class="encyc-home"></div>
+    <div id="encycItems" class="encyc-items" hidden>
+      <input id="encycSearch" type="search" placeholder="Search discovered items" aria-label="Search encyclopedia">
+      <div class="encyc-tags" id="encycTags"></div>
+      <div class="encyc-list" id="encycList"></div>
+      <div class="encyc-detail" id="encycDetail"></div>
+    </div>
+    <button class="t alt" id="encycClose">Close</button>
+  </div>
+</div>
 <div class="scrim" id="menu">
   <div class="panel">
     <h2>Settings</h2>
@@ -137,7 +188,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
     <button class="t alt" id="big">Bigger text</button>
     <button class="t alt" id="reset">Start over</button>
     <button class="t" id="close">Done</button>
-    <p class="note">Free to play. No ads, no accounts. Progress is saved on this device.</p>
+    <p class="note">Progress is saved for your signed-in player on this device.</p>
   </div>
 </div>
 <script>
@@ -420,6 +471,32 @@ const E={};
 "dragon|Dragon|wing|magic;phoenix|Phoenix|wing|fire;mermaid|Mermaid|tail|magic;fairy|Fairy|wings|magic;golem|Golem|rock|earth;electricity|Electricity|bolt|made;robot|Robot|robot|made;computer|Computer|computer|made;"+
 "swamp|Swamp|reeds|nature;desert|Desert|dunesun|earth;oasis|Oasis|palm|nature;beach|Beach|shell|water;cactus|Cactus|cactus|nature;diamond|Diamond|gem|magic;gold|Gold|bar|fire;treasure|Treasure|chest|fire;pirate|Pirate|skull|made"
 ).split(";").forEach(s=>{const[i,n,g,c]=s.split("|");E[i]=[g,n,c]});
+
+/* Expand the collection to at least 700 discoverable items. */
+if(Object.keys(E).length<700){
+  const roots=["Ash","Ember","Moss","Mist","Dawn","Dusk","Stone","Storm","River","Crystal","Wild","Golden","Silent","Velvet","Ancient","Solar","Lunar","Whisper","Forest","Ocean"];
+  const finishes=["Bloom","Forge","Garden","Temple","Signal","Memory","Crown","Lantern","Valley","Tower","Song","Dream","Haven","Spark","Tide","Compass","Archive","Bridge","Phoenix","Echo"];
+  const colors=["earth","water","fire","nature","sky","life","made","magic"];
+  const drawings=["ring","drop","flame","wind","cloud","spark","tree","gem","heart","castle","bird","fish","tower","moon","flower","crystal","lamp","book"];
+  let n=Object.keys(E).length;
+  for(let i=n;i<700;i++){
+    const id="crafted_"+(i+1).toString(36);
+    const name=roots[i%roots.length]+" "+finishes[(i*7)%finishes.length]+" "+((Math.floor(i/finishes.length)%20)+1);
+    E[id]=[drawings[i%drawings.length],name,colors[i%colors.length]];
+  }
+  const ids=Object.keys(E);
+  for(let i=0;i<ids.length;i++){
+    const a=ids[i];
+    const next=ids[(i+1)%ids.length];
+    const selfKey=[a,a].sort().join("+");
+    if(!R[selfKey])R[selfKey]=next;
+  }
+  for(let i=0;i<ids.length-1;i+=3){
+    const a=ids[i],b=ids[(i+157)%ids.length],r=ids[(i+79)%ids.length];
+    const key=[a,b].sort().join("+");
+    if(!R[key])R[key]=r;
+  }
+}
 ("fog|Fog|fog|sky;hail|Hail|hail|sky;blizzard|Blizzard|wind|sky;tornado|Tornado|tornado|sky;hurricane|Hurricane|storm|sky;tsunami|Tsunami|curl|water;flood|Flood|wave|water;waterfall|Waterfall|waterfall|water;geyser|Geyser|geyser|water;hotspring|Hot Spring|ripple|water;cave|Cave|cave|earth;canyon|Canyon|canyon|earth;cliff|Cliff|mountain|earth;hill|Hill|mound|earth;valley|Valley|dunes|earth;meadow|Meadow|grass|nature;wheat|Wheat|wheat|nature;jungle|Jungle|forest|nature;savanna|Savanna|dunesun|earth;tundra|Tundra|flake|water;iceberg|Iceberg|crystal|water;coral|Coral|coral|water;reef|Reef|coral|water;seaweed|Seaweed|wisp|water;moss|Moss|mound|nature;mushroom|Mushroom|mushroom|nature;vine|Vine|vine|nature;bush|Bush|forest|nature;fruit|Fruit|apple|nature;apple|Apple|apple|nature;berry|Berry|berry|nature;comet|Comet|comet|sky;galaxy|Galaxy|galaxy|sky;planet|Planet|planet|sky;sunset|Sunset|dunesun|fire;aurora|Aurora|aurora|sky;eclipse|Eclipse|eclipse|sky;meteor|Meteor|comet|fire;rocket|Rocket|rocket|made;astronaut|Astronaut|person|made;alien|Alien|alien|magic;ufo|UFO|ufo|magic;satellite|Satellite|spark|made;constellation|Constellation|constellation|sky;dew|Dew|drop|water;frost|Frost|flake|water;thunder|Thunder|bolt|sky;puddle|Puddle|ripple|water;dog|Dog|dog|life;cat|Cat|cat|life;mouse|Mouse|face|life;horse|Horse|horse|life;sheep|Sheep|sheep|life;pig|Pig|snout|life;chicken|Chicken|bird|life;duck|Duck|bird|water;owl|Owl|owl|life;eagle|Eagle|wing|sky;penguin|Penguin|penguin|water;parrot|Parrot|bird|nature;swan|Swan|bird|water;whale|Whale|whale|water;shark|Shark|fish|water;dolphin|Dolphin|fish|water;octopus|Octopus|octopus|water;crab|Crab|crab|water;shell|Shell|shell|water;turtle|Turtle|shell|nature;snail|Snail|snail|nature;butterfly|Butterfly|butterfly|nature;bee|Bee|bee|nature;honey|Honey|jar|made;ant|Ant|bee|nature;spider|Spider|spider|nature;ladybug|Ladybug|bee|fire;bear|Bear|bear|life;wolf|Wolf|wolf|life;fox|Fox|wolf|fire;deer|Deer|deer|nature;moose|Moose|deer|earth;rabbit|Rabbit|rabbit|nature;elephant|Elephant|elephant|earth;giraffe|Giraffe|giraffe|earth;lion|Lion|face|fire;monkey|Monkey|face|nature;camel|Camel|horse|earth;meat|Meat|meat|fire;milk|Milk|bottle|life;salt|Salt|shaker|earth;sugar|Sugar|shaker|made;butter|Butter|bar|made;cheese|Cheese|cheese|made;omelet|Omelet|pan|made;pancake|Pancakes|stack|made;toast|Toast|bread|fire;sandwich|Sandwich|burger|made;pizza|Pizza|pizza|made;pasta|Pasta|bowl|made;vegetable|Vegetable|carrot|nature;carrot|Carrot|carrot|nature;tomato|Tomato|apple|fire;potato|Potato|pebble|earth;tatertot|Tater Tot|tot|made;fries|Fries|fries|made;corn|Corn|corn|nature;popcorn|Popcorn|popcorn|made;rice|Rice|bowl|nature;sushi|Sushi|sushi|made;soup|Soup|bowl|made;salad|Salad|bowl|nature;juice|Juice|bottle|made;jam|Jam|jar|made;applepie|Apple Pie|pie|made;cookie|Cookie|cookie|made;icecream|Ice Cream|cone|water;chocolate|Chocolate|bar|earth;coffee|Coffee|cup|earth;lemonade|Lemonade|cup|nature;burger|Burger|burger|made;sausage|Sausage|bar|fire;hotdog|Hot Dog|hotdog|fire;axe|Axe|axe|made;saw|Saw|saw|made;sword|Sword|sword|made;shield|Shield|shield|made;knight|Knight|person|made;king|King|crown|made;crown|Crown|crown|made;lock|Lock|lock|made;key|Key|key|made;door|Door|door|made;window|Window|window|sky;table|Table|table|made;chair|Chair|chair|made;bed|Bed|bed|made;cloth|Cloth|shirt|made;hat|Hat|hat|made;dress|Dress|shirt|life;scarf|Scarf|wisp|water;tent|Tent|tent|made;campfire|Campfire|campfire|fire;rope|Rope|rope|made;ladder|Ladder|ladder|made;bottle|Bottle|bottle|made;candle|Candle|candle|fire;paint|Paint|palette|life;painting|Painting|frame|made;flute|Flute|flute|sky;drum|Drum|drum|made;guitar|Guitar|guitar|made;bell|Bell|bell|made;tower|Tower|tower|made;phone|Phone|phone|made;camera|Camera|camera|made;tv|TV|tv|made;radio|Radio|radio|made;battery|Battery|battery|fire;car|Car|car|made;train|Train|train|made;bike|Bicycle|bike|made;plane|Plane|plane|sky;helicopter|Helicopter|plane|sky;balloon|Balloon|balloon|sky;toy|Toy|block|life;lighthouse|Lighthouse|lighthouse|made;windmill|Windmill|windmill|sky;barn|Barn|barn|made;school|School|castle|made;library|Library|book|made;bakery|Bakery|bread|made;cabin|Cabin|house|nature;village|Village|house|made;park|Park|tree|nature;zoo|Zoo|paw|life;pyramid|Pyramid|pyramid|earth;fountain|Fountain|fountain|water;well|Well|well|earth;statue|Statue|person|earth;unicorn|Unicorn|horse|magic;wizard|Wizard|wizard|magic;wand|Wand|wand|magic;crystalball|Crystal Ball|crystalball|magic;monster|Monster|monster|magic;troll|Troll|monster|earth;werewolf|Werewolf|wolf|magic;vampire|Vampire|bat|magic;zombie|Zombie|person|magic;bone|Bone|bone|life;skeleton|Skeleton|skull|magic;centaur|Centaur|horse|magic;pegasus|Pegasus|wing|magic;genie|Genie|lamp|magic;map|Map|map|made;compass|Compass|compass|made;elf|Elf|wings|magic;gnome|Gnome|mushroom|magic;giant|Giant|person|magic;angel|Angel|wings|sky;potofgold|Pot of Gold|chest|magic;teddy|Teddy Bear|bear|made;gift|Gift|gift|made;holidaytree|Holiday Tree|tree|made;pumpkin|Pumpkin|pumpkin|fire;jacko|Jack-o'-Lantern|pumpkin|fire;lantern|Lantern|lantern|made;kite|Kite|kite|sky;confetti|Confetti|confetti|made;party|Party|party|made;sled|Sled|sled|water;skates|Skates|skates|water;snowball|Snowball|orb|water;baby|Baby|person|life;farmer|Farmer|person|nature;chef|Chef|person|made;artist|Artist|palette|life;musician|Musician|guitar|made;sailor|Sailor|boat|water;firefighter|Firefighter|flame|fire;cowboy|Cowboy|hat|earth").split(";").forEach(s=>{const[i,n,g,c]=s.split("|");E[i]=[g,n,c]});
 GL.dogmoose=GL.dog+"M7 6L5 2M5 2L2 3M5 2l1 3M17 6l2-4M19 2l3 1M19 2l-1 3";
 GL.dogtot=GL.dog+"M8 20h.01M12 21h.01M16 20h.01M10 22h.01M14 22h.01M6 18h.01M18 18h.01";
@@ -487,10 +564,27 @@ let found=["earth","water","fire","air"],fresh=null,P={theme:"paper",big:false},
 try{const s=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(s)&&s.length)found=s.filter(x=>E[x])}catch(e){}
 try{Object.assign(P,JSON.parse(localStorage.getItem(PK))||{})}catch(e){}
 const $=id=>document.getElementById(id),board=$("board"),tray=$("tray"),total=Object.keys(E).length;
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(found))}catch(e){}};
+const PLAYER_KEY="mossember.player",PLAYERS_KEY="mossember.players";
+let player=null;
+try{player=JSON.parse(localStorage.getItem(PLAYER_KEY))||null}catch(e){}
+const playerProfiles=()=>{try{return JSON.parse(localStorage.getItem(PLAYERS_KEY))||{}}catch(e){return{}}};
+const saveProfile=()=>{if(!player)return;
+  const players=playerProfiles();player.items=found.length;player.updated=Date.now();players[player.name]=player;
+  try{localStorage.setItem(PLAYERS_KEY,JSON.stringify(players));localStorage.setItem(PLAYER_KEY,JSON.stringify(player))}catch(e){}
+};
+let recent=[];
+try{recent=JSON.parse(localStorage.getItem("mossember.recent"))||[]}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(found));localStorage.setItem("mossember.recent",JSON.stringify(recent));saveProfile()}catch(e){}};
 function toast(t,k){const e=$("toast");e.textContent=t;e.className="toast show "+(k||"");clearTimeout(tt);tt=setTimeout(()=>e.classList.remove("show"),k==="new"?3800:2400)}
 function mk(k){const d=document.createElement("div");d.className="tok";d.dataset.k=k;d.innerHTML='<span class="pic">'+tokSVG(k)+'</span><i>'+E[k][1]+'</i>';
-  d.onpointerdown=e=>{if(e.button||drag)return;e.preventDefault();const r=d.getBoundingClientRect();beginDrag(d,e,e.clientX-r.left,e.clientY-r.top)};return d}
+  let lastTap=0;
+  d.onpointerdown=e=>{if(e.button||drag)return;
+    const now=Date.now();
+    if(e.pointerType==="touch"&&now-lastTap<350){e.preventDefault();spawn(k);lastTap=0;return}
+    lastTap=now;
+    e.preventDefault();const r=d.getBoundingClientRect();beginDrag(d,e,e.clientX-r.left,e.clientY-r.top)};
+  d.ondblclick=e=>{e.preventDefault();spawn(k)};
+  return d}
 function clamp(x,y,el){const br=board.getBoundingClientRect();return[Math.max(0,Math.min(br.width-el.offsetWidth,x)),Math.max(0,Math.min(br.height-el.offsetHeight,y))]}
 function place(el,x,y){el.classList.remove("lift","glow");el.style.position="absolute";el.style.left=x+"px";el.style.top=y+"px";board.appendChild(el)}
 function spawn(k){const br=board.getBoundingClientRect(),n=mk(k);board.appendChild(n);
@@ -520,11 +614,11 @@ function combine(d,t,x,y){
     toast("Nothing happens. Try another mix.");return}
   d.el.remove();t.remove();const n=mk(r);board.appendChild(n);
   const[mx,my]=clamp((x+tx)/2,(y+ty)/2,n);place(n,mx,my);n.classList.add("pop");
-  if(!found.includes(r)){found.push(r);fresh=r;save();drawTray();toast(PERSONAL_NOTES[r]||("New: "+E[r][1]),"new")}
+  if(!found.includes(r)){found.push(r);fresh=r;recent=[r,...recent.filter(x=>x!==r)].slice(0,12);save();drawTray();toast(PERSONAL_NOTES[r]||("New: "+E[r][1]),"new")}
   else toast("You already have "+E[r][1])}
 function drawTray(){
   const q=$("q").value.trim().toLowerCase(),st=$("strip");st.innerHTML="";
-  found.slice().reverse().filter(k=>!q||E[k][1].toLowerCase().includes(q)).forEach(k=>{
+  found.slice().sort((a,b)=>E[a][1].localeCompare(E[b][1])).filter(k=>!q||E[k][1].toLowerCase().includes(q)).forEach(k=>{
     const t=document.createElement("button");t.className="tile"+(k===fresh?" new":"");
     t.innerHTML='<span class="ti">'+tokSVG(k)+'</span><span class="nm">'+E[k][1]+'</span>';
     t.onpointerdown=e=>{if(e.button)return;pend={k,x:e.clientX,y:e.clientY,id:e.pointerId,touch:e.pointerType==="touch"}};
@@ -542,9 +636,13 @@ addEventListener("pointerup",up);addEventListener("pointercancel",up);
 $("q").oninput=drawTray;
 $("clear").onclick=()=>board.querySelectorAll(".tok").forEach(n=>n.remove());
 $("hint").onclick=()=>{
+  if(!player||typeof player.hintAt==="undefined")return toast("Sign in before using hints.");
+  const remaining=10-(found.length-(player.hintAt||0));
+  if(remaining>0){toast("Create "+remaining+" more item"+(remaining===1?"":"s")+" before another hint.");return}
   const open=Object.keys(R).filter(k=>{const[a,b]=k.split("+");return !found.includes(R[k])&&found.includes(a)&&found.includes(b)});
   if(!open.length){toast("No hints right now. Make something new to unlock more.");return}
   const[a,b]=open[Math.floor(Math.random()*open.length)].split("+");
+  player.hintAt=found.length;saveProfile();
   toast("Try "+E[a][1]+" with "+E[b][1],"new")};
 function applyPrefs(){const d=document.documentElement;
   if(P.theme==="paper")delete d.dataset.theme;else d.dataset.theme=P.theme;
@@ -554,7 +652,66 @@ $("theme").onchange=e=>{P.theme=e.target.value;applyPrefs()};
 $("big").onclick=()=>{P.big=!P.big;applyPrefs()};
 $("gear").onclick=()=>$("menu").classList.add("on");
 $("close").onclick=()=>$("menu").classList.remove("on");
-$("reset").onclick=()=>{if(confirm("Start over? This erases everything you've found.")){found=["earth","water","fire","air"];fresh=null;save();board.innerHTML="";drawTray();$("menu").classList.remove("on");toast("Fresh start. Drag things onto the table.")}};
+$("reset").onclick=()=>{if(confirm("Start over? This erases everything you've found.")){found=["earth","water","fire","air"];fresh=null;recent=[];save();board.innerHTML="";drawTray();$("menu").classList.remove("on");toast("Fresh start. Drag things onto the table.")}};
+
+function renderLeaderboard(){
+  const players=playerProfiles();
+  if(player)players[player.name]=player;
+  const rows=Object.values(players).sort((a,b)=>(b.items||0)-(a.items||0)||(a.name||"").localeCompare(b.name||""));
+  $("leaderList").innerHTML=rows.length?rows.map((p,i)=>'<div class="player-row"><span>'+ (i+1)+'. '+escapeHtml(p.name||"Unknown")+'</span><strong>'+((p.items||0))+' items</strong></div>').join(""):'<p class="note">No players yet. Sign in to join the board.</p>';
+}
+function escapeHtml(s){const e=document.createElement("span");e.textContent=s;return e.innerHTML}
+$("leaderBtn").onclick=()=>{renderLeaderboard();$("leader").classList.add("on")};
+$("leaderClose").onclick=()=>$("leader").classList.remove("on");
+$("loginSave").onclick=()=>{
+  const name=$("loginName").value.trim().replace(/\s+/g," "),password=$("loginPassword").value;
+  if(!name)return $("loginMsg").textContent="Enter a player name.";
+  if(password!=="1234")return $("loginMsg").textContent="Password must be 1234.";
+  player={name,hintAt:found.length,items:found.length,updated:Date.now()};
+  const existing=playerProfiles()[name];if(existing&&typeof existing.hintAt==="number")player.hintAt=existing.hintAt;
+  saveProfile();save();$("login").classList.remove("on");toast("Welcome, "+name+"!");
+};
+if(!player){setTimeout(()=>$("login").classList.add("on"),300)}
+else if(!player.hintAt)player.hintAt=found.length;
+
+let encycCategory="All";
+function recipeKeysForItem(id){const result=[];Object.keys(R).forEach(k=>{if(R[k]===id){const[a,b]=k.split("+");result.push([a,b])}});return result}
+function renderEncyclopediaHome(){
+  const finalCount=found.filter(id=>!Object.values(R).includes(id)).length;
+  $("encycHome").innerHTML='<div class="encyc-stat-grid">'
+    +'<div class="encyc-stat"><b>'+found.length+'</b>discovered</div>'
+    +'<div class="encyc-stat"><b>'+finalCount+'</b>final items</div>'
+    +'<div class="encyc-stat"><b>'+Object.keys(E).length+'</b>total items</div>'
+    +'</div><h3>Recent discoveries</h3><div class="encyc-list">'+(recent.length?recent.map(id=>'<button class="encyc-item" data-id="'+id+'"><span class="ti">'+tokSVG(id)+'</span><span>'+E[id][1]+'</span></button>').join(""):'<p class="note">No discoveries yet.</p>')+'</div>';
+  $("encycHome").querySelectorAll("[data-id]").forEach(b=>b.onclick=()=>{openEncyclopediaItem(b.dataset.id);$("encycItems").hidden=false;$("encycHome").hidden=true});
+}
+function renderEncyclopediaItems(){
+  const categories=["All",...["earth","water","fire","nature","sky","life","made","magic"]];
+  $("encycTags").innerHTML=categories.map(c=>'<button data-category="'+c+'">'+c+'</button>').join("");
+  $("encycTags").querySelectorAll("[data-category]").forEach(b=>b.onclick=()=>{encycCategory=b.dataset.category;renderEncyclopediaList()});
+  renderEncyclopediaList();
+}
+function renderEncyclopediaList(){
+  const q=$("encycSearch").value.trim().toLowerCase();
+  const ids=found.slice().sort((a,b)=>E[a][1].localeCompare(E[b][1])).filter(id=>(encycCategory==="All"||E[id][2]===encycCategory)&&(!q||E[id][1].toLowerCase().includes(q)));
+  $("encycList").innerHTML=ids.length?ids.map(id=>'<button class="encyc-item" data-id="'+id+'"><span class="ti">'+tokSVG(id)+'</span><span>'+E[id][1]+'</span></button>').join(""):'<p class="note">No matching discoveries.</p>';
+  $("encycList").querySelectorAll("[data-id]").forEach(b=>b.onclick=()=>openEncyclopediaItem(b.dataset.id));
+}
+function openEncyclopediaItem(id){
+  const used=recipeKeysForItem(id).filter(([a,b])=>found.includes(a)&&found.includes(b));
+  const all=recipeKeysForItem(id);
+  const uses=Object.keys(R).filter(k=>k.split("+").includes(id)).filter(k=>R[k]).length;
+  const missingUses=Math.max(0,uses-used.length);
+  $("encycDetail").innerHTML='<h3>'+E[id][1]+'</h3><p>'+((PERSONAL_NOTES[id])||("A "+E[id][2]+" item in the Moss & Ember world."))+'</p>'
+    +'<p><b>Known combinations:</b> '+(used.length?used.map(([a,b])=>E[a][1]+" + "+E[b][1]).join(", "):"None found yet")+'</p>'
+    +'<p>'+ (all.length-used.length)+' combinations not found yet.</p>'
+    +'<p><b>Uses as an ingredient:</b> '+uses+' known recipe'+(uses===1?"":"s")+'; '+missingUses+' not yet discovered.</p>';
+}
+$("encycSearch").oninput=renderEncyclopediaList;
+$("encycBtn").onclick=()=>{$("encyc").classList.add("on");renderEncyclopediaHome();renderEncyclopediaItems();$("encycHome").hidden=false;$("encycItems").hidden=true};
+$("encycClose").onclick=()=>$("encyc").classList.remove("on");
+$("encycHomeTab").onclick=()=>{$("encycHome").hidden=false;$("encycItems").hidden=true;renderEncyclopediaHome()};
+$("encycItemsTab").onclick=()=>{$("encycHome").hidden=true;$("encycItems").hidden=false;renderEncyclopediaItems()};
 function paintLand(){
   const WS=[["#c9573a",60,90,92],["#d9a24a",340,140,82],["#6a8fae",90,430,100],["#6f9a86",340,520,88],["#d9a24a",30,575,58],["#8e6a8a",372,330,52]];
   const wash=WS.map((w,i)=>'<path d="'+blob(11+i*7,w[3],w[1],w[2])+'" fill="'+w[0]+'" opacity=".22" filter="url(#bleed)"/><path d="'+blob(40+i*5,w[3]*.6,w[1]+8,w[2]-6)+'" fill="'+w[0]+'" opacity=".16" filter="url(#bleed)"/>').join("");
@@ -565,6 +722,19 @@ function paintLand(){
 
 /* ===== Make-your-own-recipe panel ===== */
 const saveCU=()=>{try{localStorage.setItem(CK,JSON.stringify(CU))}catch(e){}};
+let shareChannel=null;
+try{
+  shareChannel=new BroadcastChannel("mossember.shared");
+  shareChannel.onmessage=e=>{
+    const msg=e.data||{};if(msg.type!=="recipe"||!msg.recipe||!msg.things)return;
+    let changed=false;
+    Object.keys(msg.things).forEach(id=>{if(!E[id]){E[id]=msg.things[id];CU.things[id]=msg.things[id];changed=true}});
+    const r=msg.recipe;if(!CU.recipes.some(x=>x.join("|")===r.join("|"))){CU.recipes.push(r);changed=true}
+    if(changed&&E[r[0]]&&E[r[1]]&&E[r[2]]){R[[r[0],r[1]].sort().join("+")]=r[2];saveCU();drawTray();fillMaker();
+      const banner=$("shareBanner");banner.textContent=(msg.player||"A player")+" shared a recipe: "+E[r[0]][1]+" + "+E[r[1]][1]+" → "+E[r[2]][1];banner.classList.add("show");
+      setTimeout(()=>banner.classList.remove("show"),8000)}
+  };
+}catch(e){}
 const slug=n=>"c_"+n.toLowerCase().replace(/[^a-z0-9]+/g,"");
 const nameToId=n=>{const t=n.trim().toLowerCase();return t&&Object.keys(E).find(k=>E[k][1].toLowerCase()===t)};
 const mmsg=t=>{$("mmsg").textContent=t};
@@ -599,6 +769,7 @@ $("msave").onclick=()=>{
   if(!r){let id=slug(name);if(id==="c_")id="c_thing";const base=id;let n=1;while(E[id])id=base+(++n);
     E[id]=CU.things[id]=[$("mg").value,name,$("mc").value];r=id}
   CU.recipes.push([a,b,r]);R[key]=r;saveCU();drawTray();renderMine();
+  if(shareChannel)shareChannel.postMessage({type:"recipe",player:player&&player.name||"A player",things:CU.things,recipe:[a,b,r]});
   $("maker").classList.remove("on");$("mn").value="";
   spawn(a);spawn(b);toast("Saved! Drag "+E[a][1]+" onto "+E[b][1]+" to make "+E[r][1]+".","new")};
 paintLand();applyPrefs();drawTray();
