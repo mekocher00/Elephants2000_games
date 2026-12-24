@@ -153,7 +153,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
     <h2>Welcome to Moss &amp; Ember</h2>
     <label>Player name<input id="loginName" maxlength="24" autocomplete="nickname" placeholder="Your name"></label>
     <label>Password<input id="loginPassword" type="password" autocomplete="current-password" placeholder="Enter 1234"></label>
-    <p class="note" id="loginMsg">Sign in to save progress and join the Kocher Leadership Board.</p>
+    <p class="note" id="loginMsg">Use the same player name to return to its saved progress on this browser. Names are not case-sensitive.</p>
     <button class="t" id="loginSave">Sign in</button>
   </div>
 </div>
@@ -575,14 +575,31 @@ const PLAYER_KEY="mossember.player",PLAYERS_KEY="mossember.players";
 let player=null;
 try{player=JSON.parse(localStorage.getItem(PLAYER_KEY))||null}catch(e){}
 const playerProfiles=()=>{try{return JSON.parse(localStorage.getItem(PLAYERS_KEY))||{}}catch(e){return{}}};
+const normalizePlayerName=name=>name.trim().replace(/\s+/g," ").toLowerCase();
+const playerProgressKey=name=>"mossember.progress."+encodeURIComponent(normalizePlayerName(name));
+const loadPlayerProgress=name=>{try{return JSON.parse(localStorage.getItem(playerProgressKey(name)))||null}catch(e){return null}};
 const saveProfile=()=>{if(!player)return;
-  const players=playerProfiles();player.items=found.length;player.updated=Date.now();players[player.name]=player;
-  try{localStorage.setItem(PLAYERS_KEY,JSON.stringify(players));localStorage.setItem(PLAYER_KEY,JSON.stringify(player))}catch(e){}
+  const players=playerProfiles(),canonical=normalizePlayerName(player.name);
+  Object.keys(players).forEach(name=>{if(normalizePlayerName(name)===canonical&&name!==player.name)delete players[name]});
+  player.items=found.length;player.updated=Date.now();players[player.name]=player;
+  try{
+    localStorage.setItem(PLAYERS_KEY,JSON.stringify(players));
+    localStorage.setItem(PLAYER_KEY,JSON.stringify(player));
+    localStorage.setItem(playerProgressKey(player.name),JSON.stringify({found,recent}));
+  }catch(e){}
   if(typeof renderLeaderboard==="function")renderLeaderboard();
 };
 let recent=[];
 try{recent=JSON.parse(localStorage.getItem("mossember.recent"))||[]}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(found));localStorage.setItem("mossember.recent",JSON.stringify(recent));saveProfile()}catch(e){}};
+if(player){
+  const saved=loadPlayerProgress(player.name);
+  if(saved&&Array.isArray(saved.found)){
+    found=saved.found.filter(id=>E[id]);
+    if(!found.length)found=["earth","water","fire","air"];
+    recent=Array.isArray(saved.recent)?saved.recent.filter(id=>E[id]):[];
+  }else saveProfile();
+}
 function toast(t,k){const e=$("toast");e.textContent=t;e.className="toast show "+(k||"");clearTimeout(tt);tt=setTimeout(()=>e.classList.remove("show"),k==="new"?3800:2400)}
 function mk(k){const d=document.createElement("div");d.className="tok";d.dataset.k=k;d.innerHTML='<span class="pic">'+tokSVG(k)+'</span><i>'+E[k][1]+'</i>';
   let lastTap=0;
@@ -674,11 +691,29 @@ $("leaderBtn").onclick=()=>{renderLeaderboard();$("leader").classList.add("on")}
 $("leaderPreviewMore").onclick=()=>$("leaderBtn").click();
 $("leaderClose").onclick=()=>$("leader").classList.remove("on");
 $("loginSave").onclick=()=>{
-  const name=$("loginName").value.trim().replace(/\s+/g," "),password=$("loginPassword").value;
+  const enteredName=$("loginName").value.trim().replace(/\s+/g," "),password=$("loginPassword").value;
+  let name=enteredName;
   if(!name)return $("loginMsg").textContent="Enter a player name.";
   if(password!=="1234")return $("loginMsg").textContent="Password must be 1234.";
-  player={name,hintAt:found.length,items:found.length,updated:Date.now()};
-  const existing=playerProfiles()[name];if(existing&&typeof existing.hintAt==="number")player.hintAt=existing.hintAt;
+  const previousPlayer=player,previousName=previousPlayer&&normalizePlayerName(previousPlayer.name);
+  if(previousPlayer)saveProfile();
+  const profiles=playerProfiles(),existingKey=Object.keys(profiles).find(key=>normalizePlayerName(key)===normalizePlayerName(enteredName));
+  const existing=existingKey?profiles[existingKey]:null;
+  if(existing)name=existing.name||existingKey;
+  const progress=loadPlayerProgress(name);
+  player={...(existing||{}),name,hintAt:existing&&typeof existing.hintAt==="number"?existing.hintAt:found.length,items:found.length,updated:Date.now()};
+  if(progress&&Array.isArray(progress.found)){
+    found=progress.found.filter(id=>E[id]);
+    if(!found.length)found=["earth","water","fire","air"];
+    recent=Array.isArray(progress.recent)?progress.recent.filter(id=>E[id]):[];
+  }else if(previousName!==normalizePlayerName(name)){
+    const isFirstLogin=!previousPlayer&&!Object.keys(profiles).length;
+    if(!isFirstLogin)found=["earth","water","fire","air"];
+    recent=[];
+  }
+  $("q").value="";
+  fresh=null;
+  drawTray();
   saveProfile();save();$("login").classList.remove("on");toast("Welcome, "+name+"!");
 };
 if(!player){setTimeout(()=>$("login").classList.add("on"),300)}
