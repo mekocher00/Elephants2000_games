@@ -57,6 +57,8 @@ h1 span{color:var(--ember)}
 .login-panel,.leader-panel,.encyclopedia-panel{width:min(92vw,520px)}
 .player-row{display:flex;justify-content:space-between;gap:12px;padding:9px 10px;border-bottom:1px solid var(--line)}
 .player-row strong{color:var(--ember)}
+.leader-panel{max-height:min(88dvh,720px);overflow-y:auto;align-content:start}
+.leader-list{max-height:55dvh;overflow-y:auto;margin:0;padding:0;list-style:none}
 .encyc-home,.encyc-items{display:grid;gap:10px}
 .encyc-stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .encyc-stat{padding:10px;border:1px solid var(--line);border-radius:14px;text-align:center;background:var(--fill)}
@@ -108,7 +110,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <div id="app">
 <header><h1><svg viewBox="0 0 24 24"><path d="M5 20C5 11 10 5 20 4c0 10-5 15-15 16zM5 20L14 11"/></svg>Moss <span>&amp;</span> Ember</h1><div id="count"></div></header>
 <div class="prog"><i id="bar"></i></div>
-<div class="leader-preview" aria-label="Kocher Leadership Board preview"><strong>Kocher Leaders</strong><div id="leaderPreviewList" class="leader-preview-list"></div><button id="leaderPreviewMore" type="button">View all</button></div>
+<section class="leader-preview" aria-label="Kocher Leadership Board preview"><strong>Kocher Leaders</strong><div id="leaderPreviewList" class="leader-preview-list" role="list"></div><button id="leaderPreviewMore" type="button">View all</button></section>
 <div class="share-banner" id="shareBanner" role="status"></div>
 <div class="stage">
   <svg id="land" viewBox="0 0 400 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
@@ -155,12 +157,14 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
     <label>Password<input id="loginPassword" type="password" autocomplete="current-password" placeholder="Enter 1234"></label>
     <p class="note" id="loginMsg">Use the same player name to return to its saved progress on this browser. Names are not case-sensitive.</p>
     <button class="t" id="loginSave">Sign in</button>
+    <button class="t alt" id="loginLeader" type="button">View leaderboard without signing in</button>
   </div>
 </div>
 <div class="scrim" id="leader">
-  <div class="panel leader-panel">
-    <h2>Kocher Leadership Board</h2>
-    <div id="leaderList"></div>
+  <div class="panel leader-panel" role="dialog" aria-modal="true" aria-labelledby="leaderTitle" tabindex="-1">
+    <h2 id="leaderTitle">Kocher Leadership Board</h2>
+    <p class="note" id="leaderStatus" role="status" aria-live="polite"></p>
+    <ol id="leaderList" class="leader-list" aria-label="Ranked players"></ol>
     <button class="t alt" id="leaderClose">Close</button>
   </div>
 </div>
@@ -213,7 +217,7 @@ const R={};
 "fish+human:mermaid flower+bird:fairy stone+human:golem lightning+metal:electricity metal+life:robot electricity+glass:computer pond+plant:swamp "+
 "sand+sun:desert desert+water:oasis sand+ocean:beach desert+plant:cactus coal+mountain:diamond metal+sun:gold gold+island:treasure human+ship:pirate"
 ).split(" ").forEach(s=>{const[p,r]=s.split(":"),[a,b]=p.split("+");R[[a,b].sort().join("+")]=r});
-("cloud+earth:fog rain+ice:hail snow+storm:blizzard storm+wind:tornado ocean+storm:hurricane wave+storm:tsunami rain+river:flood river+mountain:waterfall steam+earth:geyser geyser+pond:hotspring mountain+wind:cave river+stone:canyon mountain+wave:cliff earth+mountain:hill hill+river:valley grass+flower:meadow grass+sun:wheat forest+rain:jungle grass+desert:savanna snow+earth:tundra ice+ocean:iceberg life+ocean:coral coral+fish:reef ocean+plant:seaweed stone+plant:moss mud+moss:mushroom plant+plant:vine plant+tree:bush tree+flower:fruit fruit+tree:apple bush+flower:berry star+ice:comet star+star:galaxy star+earth:planet sun+night:sunset night+ice:aurora sun+moon:eclipse star+stone:meteor fireworks+metal:rocket rocket+human:astronaut planet+life:alien alien+rocket:ufo rocket+electricity:satellite star+night:constellation grass+water:dew ice+grass:frost lightning+cloud:thunder rain+dust:puddle animal+human:dog animal+fish:cat animal+cheese:mouse animal+meadow:horse animal+cloud:sheep animal+mud:pig bird+farm:chicken bird+pond:duck bird+night:owl bird+mountain:eagle bird+ice:penguin bird+jungle:parrot bird+lake:swan fish+ocean:whale fish+storm:shark fish+wave:dolphin worm+ocean:octopus animal+beach:crab sand+life:shell shell+animal:turtle shell+worm:snail flower+worm:butterfly flower+animal:bee bee+tree:honey animal+dust:ant worm+wood:spider berry+butterfly:ladybug animal+forest:bear animal+moon:wolf dog+forest:fox animal+tree:deer deer+lake:moose animal+hill:rabbit animal+mountain:elephant animal+savanna:giraffe animal+sun:lion animal+jungle:monkey animal+desert:camel animal+fire:meat cow+human:milk ocean+sun:salt salt+plant:sugar milk+tool:butter milk+salt:cheese egg+fire:omelet dough+egg:pancake bread+fire:toast bread+cheese:sandwich dough+cheese:pizza dough+water:pasta farm+plant:vegetable seed+farm:carrot seed+sun:tomato seed+mud:potato potato+fire:tatertot potato+tool:fries seed+wheat:corn corn+fire:popcorn seed+water:rice fish+rice:sushi water+vegetable:soup vegetable+vegetable:salad fruit+tool:juice fruit+sugar:jam apple+dough:applepie dough+sugar:cookie ice+milk:icecream sugar+mud:chocolate seed+steam:coffee fruit+water:lemonade bread+meat:burger meat+tool:sausage bread+sausage:hotdog stone+tool:axe metal+tool:saw metal+fire:sword metal+wall:shield human+sword:knight human+castle:king gold+king:crown metal+house:lock lock+tool:key wood+house:door glass+house:window wood+wood:table table+human:chair wood+cloud:bed plant+tool:cloth cloth+sun:hat cloth+human:dress cloth+snow:scarf cloth+wood:tent fire+tent:campfire grass+tool:rope tree+rope:ladder glass+water:bottle honey+fire:candle flower+water:paint paint+paper:painting wood+wind:flute wood+cow:drum wood+rope:guitar tower+metal:bell wall+sky:tower computer+metal:phone glass+computer:camera computer+mirror:tv electricity+wind:radio electricity+stone:battery cart+metal:car car+car:train wheel+wheel:bike bird+metal:plane plane+wind:helicopter air+cloth:balloon heart+wood:toy ocean+tower:lighthouse wind+house:windmill farm+house:barn house+book:school book+book:library house+bread:bakery forest+house:cabin house+tree:village garden+city:park animal+city:zoo sand+stone:pyramid water+stone:fountain water+wall:well stone+king:statue horse+rainbow:unicorn human+star:wizard wood+star:wand glass+star:crystalball animal+night:monster monster+stone:troll wolf+human:werewolf human+monster:vampire human+ghost:zombie animal+stone:bone bone+human:skeleton forest+horse:centaur horse+bird:pegasus lamp+fire:genie paper+treasure:map map+metal:compass fairy+forest:elf mushroom+human:gnome human+mountain:giant human+cloud:angel rainbow+gold:potofgold bear+toy:teddy paper+heart:gift tree+star:holidaytree seed+night:pumpkin pumpkin+fire:jacko lamp+paper:lantern paper+wind:kite paper+fireworks:confetti cake+confetti:party snow+wood:sled ice+metal:skates snow+snow:snowball human+egg:baby human+farm:farmer human+bread:chef human+paint:artist human+guitar:musician human+boat:sailor human+fire:firefighter human+horse:cowboy").split(" ").filter(Boolean).forEach(s=>{const[p,r]=s.split(":"),[a,b]=p.split("+");R[[a,b].sort().join("+")]=r});
+("cloud+earth:fog rain+ice:hail snow+storm:blizzard storm+wind:tornado ocean+storm:hurricane wave+storm:tsunami rain+river:flood river+mountain:waterfall steam+earth:geyser geyser+pond:hotspring mountain+wind:cave river+stone:canyon mountain+wave:cliff earth+stone:hill hill+river:valley grass+flower:meadow grass+sun:wheat forest+rain:jungle grass+desert:savanna snow+earth:tundra ice+ocean:iceberg life+ocean:coral coral+fish:reef ocean+plant:seaweed stone+plant:moss mud+moss:mushroom plant+plant:vine plant+tree:bush tree+flower:fruit fruit+tree:apple bush+flower:berry star+ice:comet star+star:galaxy star+earth:planet sun+night:sunset electricity+sky:aurora sun+moon:eclipse star+stone:meteor fireworks+metal:rocket rocket+human:astronaut planet+life:alien alien+rocket:ufo rocket+electricity:satellite star+night:constellation grass+water:dew ice+grass:frost lightning+cloud:thunder rain+dust:puddle animal+human:dog animal+fish:cat animal+cheese:mouse animal+meadow:horse animal+cloud:sheep animal+mud:pig bird+farm:chicken bird+pond:duck bird+night:owl bird+mountain:eagle bird+ice:penguin bird+jungle:parrot bird+lake:swan animal+ocean:whale fish+storm:shark fish+wave:dolphin worm+ocean:octopus animal+beach:crab sand+life:shell shell+animal:turtle shell+worm:snail flower+worm:butterfly flower+animal:bee bee+tree:honey earth+animal:ant worm+wood:spider berry+butterfly:ladybug animal+forest:bear animal+moon:wolf dog+forest:fox animal+tree:deer deer+lake:moose animal+hill:rabbit animal+mountain:elephant animal+savanna:giraffe animal+sun:lion animal+jungle:monkey animal+desert:camel animal+fire:meat cow+human:milk ocean+sun:salt salt+plant:sugar milk+tool:butter milk+salt:cheese egg+fire:omelet dough+egg:pancake bread+fire:toast bread+cheese:sandwich dough+cheese:pizza dough+water:pasta farm+plant:vegetable seed+farm:carrot seed+sun:tomato seed+mud:potato potato+fire:tatertot potato+tool:fries seed+wheat:corn corn+fire:popcorn seed+water:rice fish+rice:sushi water+vegetable:soup vegetable+vegetable:salad fruit+tool:juice fruit+sugar:jam apple+dough:applepie dough+sugar:cookie ice+milk:icecream sugar+milk:chocolate seed+fire:coffee fruit+water:lemonade bread+meat:burger meat+tool:sausage bread+sausage:hotdog stone+tool:axe metal+tool:saw metal+fire:sword metal+wall:shield human+sword:knight human+castle:king gold+king:crown metal+house:lock lock+tool:key wood+house:door glass+house:window wood+wood:table wood+tool:chair wood+cloud:bed plant+tool:cloth cloth+sun:hat cloth+human:dress cloth+snow:scarf cloth+wood:tent fire+tent:campfire grass+tool:rope tree+rope:ladder glass+water:bottle honey+fire:candle flower+water:paint paint+paper:painting wood+wind:flute wood+cow:drum wood+rope:guitar tower+metal:bell wall+sky:tower computer+metal:phone glass+computer:camera computer+mirror:tv electricity+wind:radio electricity+metal:battery cart+metal:car car+car:train wheel+wheel:bike bird+metal:plane plane+wind:helicopter air+cloth:balloon heart+wood:toy ocean+tower:lighthouse wind+house:windmill farm+house:barn house+book:school book+book:library house+bread:bakery forest+house:cabin house+tree:village garden+city:park animal+city:zoo sand+stone:pyramid water+stone:fountain water+wall:well stone+king:statue horse+rainbow:unicorn human+star:wizard wood+star:wand glass+star:crystalball animal+night:monster monster+stone:troll wolf+human:werewolf human+monster:vampire human+ghost:zombie animal+stone:bone bone+human:skeleton forest+horse:centaur horse+bird:pegasus lamp+fire:genie paper+treasure:map map+metal:compass fairy+forest:elf mushroom+human:gnome human+mountain:giant human+cloud:angel rainbow+gold:potofgold bear+toy:teddy paper+heart:gift tree+star:holidaytree seed+garden:pumpkin pumpkin+fire:jacko lamp+paper:lantern paper+wind:kite paper+fireworks:confetti cake+confetti:party snow+wood:sled ice+metal:skates snow+snow:snowball human+egg:baby human+farm:farmer human+bread:chef human+paint:artist human+guitar:musician human+boat:sailor human+fire:firefighter human+horse:cowboy").split(" ").filter(Boolean).forEach(s=>{const[p,r]=s.split(":"),[a,b]=p.split("+");R[[a,b].sort().join("+")]=r});
 
 /* ===== ART: line drawings (24x24) used inside each blob ===== */
 const GL={
@@ -479,32 +483,28 @@ const E={};
 "swamp|Swamp|reeds|nature;desert|Desert|dunesun|earth;oasis|Oasis|palm|nature;beach|Beach|shell|water;cactus|Cactus|cactus|nature;diamond|Diamond|gem|magic;gold|Gold|bar|fire;treasure|Treasure|chest|fire;pirate|Pirate|skull|made"
 ).split(";").forEach(s=>{const[i,n,g,c]=s.split("|");E[i]=[g,n,c]});
 
-/* Expand the collection to at least 700 discoverable items. */
-if(Object.keys(E).length<700){
-  const roots=["Ash","Ember","Moss","Mist","Dawn","Dusk","Stone","Storm","River","Crystal","Wild","Golden","Silent","Velvet","Ancient","Solar","Lunar","Whisper","Forest","Ocean"];
-  const finishes=["Bloom","Forge","Garden","Temple","Signal","Memory","Crown","Lantern","Valley","Tower","Song","Dream","Haven","Spark","Tide","Compass","Archive","Bridge","Phoenix","Echo"];
-  const colors=["earth","water","fire","nature","sky","life","made","magic"];
-  const drawings=["ring","drop","flame","wind","cloud","spark","tree","gem","heart","castle","bird","fish","tower","moon","flower","crystal","lamp","book"];
-  let n=Object.keys(E).length;
-  for(let i=n;i<700;i++){
-    const id="crafted_"+(i+1).toString(36);
-    const name=roots[i%roots.length]+" "+finishes[(i*7)%finishes.length]+" "+((Math.floor(i/finishes.length)%20)+1);
-    E[id]=[drawings[i%drawings.length],name,colors[i%colors.length]];
-  }
-  const ids=Object.keys(E);
-  for(let i=0;i<ids.length;i++){
-    const a=ids[i];
-    const next=ids[(i+1)%ids.length];
-    const selfKey=[a,a].sort().join("+");
-    if(!R[selfKey])R[selfKey]=next;
-  }
-  for(let i=0;i<ids.length-1;i+=3){
-    const a=ids[i],b=ids[(i+157)%ids.length],r=ids[(i+79)%ids.length];
-    const key=[a,b].sort().join("+");
-    if(!R[key])R[key]=r;
-  }
-}
 ("fog|Fog|fog|sky;hail|Hail|hail|sky;blizzard|Blizzard|wind|sky;tornado|Tornado|tornado|sky;hurricane|Hurricane|storm|sky;tsunami|Tsunami|curl|water;flood|Flood|wave|water;waterfall|Waterfall|waterfall|water;geyser|Geyser|geyser|water;hotspring|Hot Spring|ripple|water;cave|Cave|cave|earth;canyon|Canyon|canyon|earth;cliff|Cliff|mountain|earth;hill|Hill|mound|earth;valley|Valley|dunes|earth;meadow|Meadow|grass|nature;wheat|Wheat|wheat|nature;jungle|Jungle|forest|nature;savanna|Savanna|dunesun|earth;tundra|Tundra|flake|water;iceberg|Iceberg|crystal|water;coral|Coral|coral|water;reef|Reef|coral|water;seaweed|Seaweed|wisp|water;moss|Moss|mound|nature;mushroom|Mushroom|mushroom|nature;vine|Vine|vine|nature;bush|Bush|forest|nature;fruit|Fruit|apple|nature;apple|Apple|apple|nature;berry|Berry|berry|nature;comet|Comet|comet|sky;galaxy|Galaxy|galaxy|sky;planet|Planet|planet|sky;sunset|Sunset|dunesun|fire;aurora|Aurora|aurora|sky;eclipse|Eclipse|eclipse|sky;meteor|Meteor|comet|fire;rocket|Rocket|rocket|made;astronaut|Astronaut|person|made;alien|Alien|alien|magic;ufo|UFO|ufo|magic;satellite|Satellite|spark|made;constellation|Constellation|constellation|sky;dew|Dew|drop|water;frost|Frost|flake|water;thunder|Thunder|bolt|sky;puddle|Puddle|ripple|water;dog|Dog|dog|life;cat|Cat|cat|life;mouse|Mouse|face|life;horse|Horse|horse|life;sheep|Sheep|sheep|life;pig|Pig|snout|life;chicken|Chicken|bird|life;duck|Duck|bird|water;owl|Owl|owl|life;eagle|Eagle|wing|sky;penguin|Penguin|penguin|water;parrot|Parrot|bird|nature;swan|Swan|bird|water;whale|Whale|whale|water;shark|Shark|fish|water;dolphin|Dolphin|fish|water;octopus|Octopus|octopus|water;crab|Crab|crab|water;shell|Shell|shell|water;turtle|Turtle|shell|nature;snail|Snail|snail|nature;butterfly|Butterfly|butterfly|nature;bee|Bee|bee|nature;honey|Honey|jar|made;ant|Ant|bee|nature;spider|Spider|spider|nature;ladybug|Ladybug|bee|fire;bear|Bear|bear|life;wolf|Wolf|wolf|life;fox|Fox|wolf|fire;deer|Deer|deer|nature;moose|Moose|deer|earth;rabbit|Rabbit|rabbit|nature;elephant|Elephant|elephant|earth;giraffe|Giraffe|giraffe|earth;lion|Lion|face|fire;monkey|Monkey|face|nature;camel|Camel|horse|earth;meat|Meat|meat|fire;milk|Milk|bottle|life;salt|Salt|shaker|earth;sugar|Sugar|shaker|made;butter|Butter|bar|made;cheese|Cheese|cheese|made;omelet|Omelet|pan|made;pancake|Pancakes|stack|made;toast|Toast|bread|fire;sandwich|Sandwich|burger|made;pizza|Pizza|pizza|made;pasta|Pasta|bowl|made;vegetable|Vegetable|carrot|nature;carrot|Carrot|carrot|nature;tomato|Tomato|apple|fire;potato|Potato|pebble|earth;tatertot|Tater Tot|tot|made;fries|Fries|fries|made;corn|Corn|corn|nature;popcorn|Popcorn|popcorn|made;rice|Rice|bowl|nature;sushi|Sushi|sushi|made;soup|Soup|bowl|made;salad|Salad|bowl|nature;juice|Juice|bottle|made;jam|Jam|jar|made;applepie|Apple Pie|pie|made;cookie|Cookie|cookie|made;icecream|Ice Cream|cone|water;chocolate|Chocolate|bar|earth;coffee|Coffee|cup|earth;lemonade|Lemonade|cup|nature;burger|Burger|burger|made;sausage|Sausage|bar|fire;hotdog|Hot Dog|hotdog|fire;axe|Axe|axe|made;saw|Saw|saw|made;sword|Sword|sword|made;shield|Shield|shield|made;knight|Knight|person|made;king|King|crown|made;crown|Crown|crown|made;lock|Lock|lock|made;key|Key|key|made;door|Door|door|made;window|Window|window|sky;table|Table|table|made;chair|Chair|chair|made;bed|Bed|bed|made;cloth|Cloth|shirt|made;hat|Hat|hat|made;dress|Dress|shirt|life;scarf|Scarf|wisp|water;tent|Tent|tent|made;campfire|Campfire|campfire|fire;rope|Rope|rope|made;ladder|Ladder|ladder|made;bottle|Bottle|bottle|made;candle|Candle|candle|fire;paint|Paint|palette|life;painting|Painting|frame|made;flute|Flute|flute|sky;drum|Drum|drum|made;guitar|Guitar|guitar|made;bell|Bell|bell|made;tower|Tower|tower|made;phone|Phone|phone|made;camera|Camera|camera|made;tv|TV|tv|made;radio|Radio|radio|made;battery|Battery|battery|fire;car|Car|car|made;train|Train|train|made;bike|Bicycle|bike|made;plane|Plane|plane|sky;helicopter|Helicopter|plane|sky;balloon|Balloon|balloon|sky;toy|Toy|block|life;lighthouse|Lighthouse|lighthouse|made;windmill|Windmill|windmill|sky;barn|Barn|barn|made;school|School|castle|made;library|Library|book|made;bakery|Bakery|bread|made;cabin|Cabin|house|nature;village|Village|house|made;park|Park|tree|nature;zoo|Zoo|paw|life;pyramid|Pyramid|pyramid|earth;fountain|Fountain|fountain|water;well|Well|well|earth;statue|Statue|person|earth;unicorn|Unicorn|horse|magic;wizard|Wizard|wizard|magic;wand|Wand|wand|magic;crystalball|Crystal Ball|crystalball|magic;monster|Monster|monster|magic;troll|Troll|monster|earth;werewolf|Werewolf|wolf|magic;vampire|Vampire|bat|magic;zombie|Zombie|person|magic;bone|Bone|bone|life;skeleton|Skeleton|skull|magic;centaur|Centaur|horse|magic;pegasus|Pegasus|wing|magic;genie|Genie|lamp|magic;map|Map|map|made;compass|Compass|compass|made;elf|Elf|wings|magic;gnome|Gnome|mushroom|magic;giant|Giant|person|magic;angel|Angel|wings|sky;potofgold|Pot of Gold|chest|magic;teddy|Teddy Bear|bear|made;gift|Gift|gift|made;holidaytree|Holiday Tree|tree|made;pumpkin|Pumpkin|pumpkin|fire;jacko|Jack-o'-Lantern|pumpkin|fire;lantern|Lantern|lantern|made;kite|Kite|kite|sky;confetti|Confetti|confetti|made;party|Party|party|made;sled|Sled|sled|water;skates|Skates|skates|water;snowball|Snowball|orb|water;baby|Baby|person|life;farmer|Farmer|person|nature;chef|Chef|person|made;artist|Artist|palette|life;musician|Musician|guitar|made;sailor|Sailor|boat|water;firefighter|Firefighter|flame|fire;cowboy|Cowboy|hat|earth").split(";").forEach(s=>{const[i,n,g,c]=s.split("|");E[i]=[g,n,c]});
+const catalogSubjects={
+  art:"dog cat mouse horse sheep pig chicken duck owl eagle penguin parrot swan whale shark dolphin octopus crab turtle snail butterfly bee ant spider ladybug bear wolf fox deer moose rabbit elephant giraffe lion monkey camel frog cow fish bird worm flower tree grass moss mushroom vine bush cactus wheat corn carrot tomato potato apple berry fruit vegetable seed plant garden forest jungle mountain cave canyon cliff hill valley meadow ocean island volcano glacier iceberg coral reef desert oasis beach pyramid castle city boat ship lighthouse windmill farm barn village park zoo moon star comet galaxy planet rainbow phoenix dragon unicorn mermaid fairy golem diamond gold treasure pirate potion telescope robot computer",
+  stone:"dog cat mouse horse sheep pig chicken duck owl eagle penguin parrot swan whale shark dolphin octopus crab turtle snail butterfly bee ant spider ladybug bear wolf fox deer moose rabbit elephant giraffe lion monkey camel frog cow fish bird flower tree grass mushroom cactus apple berry pumpkin mountain cave canyon cliff hill valley meadow ocean island volcano glacier iceberg coral reef desert oasis beach pyramid castle city boat ship lighthouse windmill farm barn village park zoo sword shield crown telescope robot computer diamond gold treasure pirate potion dragon phoenix unicorn wizard genie angel giant",
+  wood:"dog cat mouse horse sheep pig chicken duck owl eagle penguin parrot swan whale shark dolphin octopus crab turtle snail butterfly bee ant spider ladybug bear wolf fox deer moose rabbit elephant giraffe lion monkey camel frog cow fish bird flower tree grass moss mushroom vine bush cactus wheat corn carrot tomato potato apple berry fruit pumpkin mountain cave canyon cliff hill valley meadow island volcano desert oasis beach boat ship castle windmill barn village park zoo guitar flute drum chair table bed clock key lantern kite teddy toy crown pirate treasure potion robot computer telescope map compass sword shield bottle camera",
+  book:"dog cat mouse horse sheep pig chicken duck owl eagle penguin parrot swan whale shark dolphin octopus crab turtle snail butterfly bee ant spider ladybug bear wolf fox deer moose rabbit elephant giraffe lion monkey camel frog cow fish bird worm flower tree grass moss mushroom vine bush cactus wheat corn carrot tomato potato apple berry fruit vegetable seed plant garden forest jungle mountain cave canyon cliff hill valley meadow ocean island volcano glacier iceberg coral reef desert oasis beach bread cake cheese omelet pancake pizza pasta rice sushi soup salad cookie chocolate coffee lemon diamond gold treasure pirate potion telescope robot computer phoenix dragon unicorn wizard genie angel giant golem"
+};
+const catalogForms=[
+  {source:"paint",group:"painting",suffix:"Painting",drawing:"palette",color:"made",subjects:catalogSubjects.art},
+  {source:"stone",group:"sculpture",suffix:"Sculpture",drawing:"rock",color:"earth",subjects:catalogSubjects.stone},
+  {source:"wood",group:"carving",suffix:"Carving",drawing:"log",color:"made",subjects:catalogSubjects.wood},
+  {source:"book",group:"guide",suffix:"Field Guide",drawing:"book",color:"made",subjects:catalogSubjects.book}
+];
+catalogForms.forEach(form=>form.subjects.split(" ").forEach(subject=>{
+  if(!E[subject])return;
+  const key=[form.source,subject].sort().join("+");
+  if(R[key])return;
+  const id="catalog_"+form.group+"_"+subject;
+  const name=E[subject][1]+" "+form.suffix;
+  E[id]=[form.drawing,name,form.color];
+  R[key]=id;
+}));
 GL.dogmoose=GL.dog+"M7 6L5 2M5 2L2 3M5 2l1 3M17 6l2-4M19 2l3 1M19 2l-1 3";
 GL.dogtot=GL.dog+"M8 20h.01M12 21h.01M16 20h.01M10 22h.01M14 22h.01M6 18h.01M18 18h.01";
 GL.dogmonster=GL.dog+"M3 7a1.6 1.6 0 1 0 .01 0M21 7a1.6 1.6 0 1 0 .01 0M10 18l.6 2 .6-2M12.8 18l.6 2 .6-2";
@@ -570,9 +570,20 @@ const KEY="mossember.v1",PK="mossember.prefs";
 let found=["earth","water","fire","air"],fresh=null,P={theme:"paper",big:false},drag=null,pend=null,tt;
 try{const s=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(s)&&s.length)found=s.filter(x=>E[x])}catch(e){}
 try{Object.assign(P,JSON.parse(localStorage.getItem(PK))||{})}catch(e){}
-const $=id=>document.getElementById(id),board=$("board"),tray=$("tray"),total=Object.keys(E).length;
+const $=id=>document.getElementById(id),board=$("board"),tray=$("tray");
 const PLAYER_KEY="mossember.player",PLAYERS_KEY="mossember.players";
+const firebaseConfig={
+  apiKey:"AIzaSyAiczKby-ItSTf3DkqZ9XTJZjLLvWV0s-M",
+  authDomain:"moss-ember.firebaseapp.com",
+  databaseURL:"https://moss-ember-default-rtdb.firebaseio.com",
+  projectId:"moss-ember",
+  storageBucket:"moss-ember.firebasestorage.app",
+  messagingSenderId:"296850297773",
+  appId:"1:296850297773:web:1af1dbe15d0273a1df4724"
+};
+let sharedPlayers=[],sharedReady=false,sharedError=false,sharedDb=null,sharedRef=null,sharedSet=null,sharedUid=null;
 let player=null;
+const pendingSharedRecipes=new Map(),inFlightSharedRecipes=new Set(),seenSharedRecipes=new Set();
 try{player=JSON.parse(localStorage.getItem(PLAYER_KEY))||null}catch(e){}
 const playerProfiles=()=>{try{return JSON.parse(localStorage.getItem(PLAYERS_KEY))||{}}catch(e){return{}}};
 const normalizePlayerName=name=>name.trim().replace(/\s+/g," ").toLowerCase();
@@ -587,8 +598,122 @@ const saveProfile=()=>{if(!player)return;
     localStorage.setItem(PLAYER_KEY,JSON.stringify(player));
     localStorage.setItem(playerProgressKey(player.name),JSON.stringify({found,recent}));
   }catch(e){}
+  publishSharedProfile();
   if(typeof renderLeaderboard==="function")renderLeaderboard();
 };
+function publishSharedProfile(){
+  if(!player||!sharedDb||!sharedRef||!sharedSet||!sharedUid)return;
+  const profile={name:player.name,items:found.length,updated:Date.now()};
+  sharedSet(sharedRef(sharedDb,"leaderboard/"+sharedUid),profile).catch(error=>{
+    console.error("Could not publish leaderboard score:",error);
+    sharedError=true;renderLeaderboard();
+  });
+}
+const safeSharedName=name=>typeof name==="string"&&name.trim().length>0&&name.length<=24&&!/[<>]/.test(name);
+const safeSharedId=id=>typeof id==="string"&&/^[a-z0-9_]+$/.test(id);
+const sharedRecipeId=(a,b)=>[a,b].sort().map(id=>id.length+"_"+id).join("_");
+function sharedThing(id){
+  const thing=E[id];
+  return thing?{drawing:thing[0],name:thing[1],color:thing[2]}:null;
+}
+function publishSharedRecipe(recipe){
+  const [a,b,result]=recipe,[first,second]=[a,b].sort();
+  const recipeId=sharedRecipeId(a,b);
+  pendingSharedRecipes.set(recipeId,recipe);
+  if(!sharedDb||!sharedRef||!sharedSet||!sharedUid||inFlightSharedRecipes.has(recipeId))return;
+  inFlightSharedRecipes.add(recipeId);
+  const things={};
+  [a,b,result].forEach(id=>{if(CU.things[id]||id.startsWith("catalog_"))things[id]=sharedThing(id)});
+  const payload={
+    a:first,b:second,result,things,
+    player:safeSharedName(player&&player.name)?player.name:"A player",
+    created:Date.now()
+  };
+  sharedSet(sharedRef(sharedDb,"sharedRecipes/"+sharedUid+"/"+recipeId),payload).then(()=>{
+    pendingSharedRecipes.delete(recipeId);
+  }).catch(error=>{
+    console.error("Could not share recipe to the encyclopedia:",error);
+    toast("Saved here, but couldn't share the recipe.", "bad");
+  }).finally(()=>inFlightSharedRecipes.delete(recipeId));
+}
+function applySharedRecipe(record,ownerUid,announce){
+  if(!record||!safeSharedId(record.a)||!safeSharedId(record.b)||!safeSharedId(record.result)
+    ||!safeSharedName(record.player)||(record.things&&typeof record.things!=="object"))return;
+  const sharedThings=Object.entries(record.things||{});
+  if(sharedThings.length>3)return;
+  for(const [id,thing] of sharedThings){
+    if(!safeSharedId(id)||(!id.startsWith("c_")&&!id.startsWith("catalog_"))||!thing||typeof thing!=="object"
+      ||typeof thing.drawing!=="string"||!Object.hasOwn(GL,thing.drawing)
+      ||!safeSharedName(thing.name)||!["earth","water","fire","nature","sky","life","made","magic"].includes(thing.color))return;
+  }
+  sharedThings.forEach(([id,thing])=>{
+    if(!E[id]){
+      E[id]=[thing.drawing,thing.name,thing.color];
+      CU.things[id]=E[id];
+    }
+  });
+  if(!E[record.a]||!E[record.b]||!E[record.result])return;
+  const key=[record.a,record.b].sort().join("+");
+  if(R[key]&&R[key]!==record.result)return;
+  R[key]=record.result;
+  if(!CU.recipes.some(recipe=>[recipe[0],recipe[1]].sort().join("+")===key&&recipe[2]===record.result)){
+    CU.recipes.push([record.a,record.b,record.result]);
+  }
+  saveCU();drawTray();fillMaker();renderMine();
+  if($("encyc").classList.contains("on")){
+    renderEncyclopediaHome();renderEncyclopediaList();
+  }
+  if(announce){
+    const banner=$("shareBanner");
+    banner.textContent=record.player+" shared a recipe: "+E[record.a][1]+" + "+E[record.b][1]+" → "+E[record.result][1];
+    banner.classList.add("show");
+    clearTimeout(bannerTimer);
+    bannerTimer=setTimeout(()=>banner.classList.remove("show"),8000);
+  }
+}
+async function connectSharedLeaderboard(){
+  try{
+    const [appSdk,authSdk,dbSdk]=await Promise.all([
+      import("https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js"),
+      import("https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js"),
+      import("https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js")
+    ]);
+    const app=appSdk.initializeApp(firebaseConfig),auth=authSdk.getAuth(app);
+    await auth.authStateReady();
+    const user=auth.currentUser||(await authSdk.signInAnonymously(auth)).user;
+    sharedDb=dbSdk.getDatabase(app);sharedRef=dbSdk.ref;sharedSet=dbSdk.set;sharedUid=user.uid;
+    dbSdk.onValue(dbSdk.ref(sharedDb,"leaderboard"),snapshot=>{
+      const entries=snapshot.val()||{};
+      sharedPlayers=Object.entries(entries).filter(([,p])=>p&&typeof p.name==="string"&&Number.isFinite(Number(p.items)))
+        .map(([uid,p])=>({uid,name:p.name,items:Number(p.items),updated:Number(p.updated)||0}));
+      sharedReady=true;sharedError=false;renderLeaderboard();
+    },error=>{
+      console.error("Could not read shared leaderboard:",error);
+      sharedError=true;renderLeaderboard();
+    });
+    let initialRecipeSnapshot=true;
+    dbSdk.onValue(dbSdk.ref(sharedDb,"sharedRecipes"),snapshot=>{
+      const recipes=snapshot.val()||{};
+      Object.entries(recipes).forEach(([ownerUid,playerRecipes])=>{
+        Object.entries(playerRecipes||{}).forEach(([recipeId,record])=>{
+          const seenKey=ownerUid+":"+recipeId;
+          if(seenSharedRecipes.has(seenKey))return;
+          seenSharedRecipes.add(seenKey);
+          applySharedRecipe(record,ownerUid,!initialRecipeSnapshot&&ownerUid!==sharedUid);
+        });
+      });
+      initialRecipeSnapshot=false;
+      [...pendingSharedRecipes.values()].forEach(publishSharedRecipe);
+    },error=>{
+      console.error("Could not read shared recipes:",error);
+      toast("Shared recipes are unavailable. Check the Firebase database rules.", "bad");
+    });
+    publishSharedProfile();
+  }catch(error){
+    console.error("Could not connect to Firebase leaderboard:",error);
+    sharedError=true;renderLeaderboard();
+  }
+}
 let recent=[];
 try{recent=JSON.parse(localStorage.getItem("mossember.recent"))||[]}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(found));localStorage.setItem("mossember.recent",JSON.stringify(recent));saveProfile()}catch(e){}};
@@ -680,16 +805,36 @@ $("close").onclick=()=>$("menu").classList.remove("on");
 $("reset").onclick=()=>{if(confirm("Start over? This erases everything you've found.")){found=["earth","water","fire","air"];fresh=null;recent=[];save();board.innerHTML="";drawTray();$("menu").classList.remove("on");toast("Fresh start. Drag things onto the table.")}};
 
 function renderLeaderboard(){
-  const players=playerProfiles();
-  if(player)players[player.name]=player;
-  const rows=Object.values(players).sort((a,b)=>(b.items||0)-(a.items||0)||(a.name||"").localeCompare(b.name||""));
-  $("leaderList").innerHTML=rows.length?rows.map((p,i)=>'<div class="player-row"><span>'+ (i+1)+'. '+escapeHtml(p.name||"Unknown")+'</span><strong>'+((p.items||0))+' items</strong></div>').join(""):'<p class="note">No players yet. Sign in to join the board.</p>';
-  $("leaderPreviewList").innerHTML=rows.length?rows.slice(0,3).map((p,i)=>'<span class="leader-chip">'+(i+1)+'. '+escapeHtml(p.name||"Unknown")+' <b>'+((p.items||0))+'</b></span>').join(""):'<span>No players yet</span>';
+  const local=playerProfiles();
+  if(player)local[player.name]=player;
+  const sharedNames=new Set(sharedPlayers.map(p=>p.name.toLowerCase()));
+  const localRows=Object.values(local).filter(p=>p&&typeof p.name==="string");
+  const rows=[...sharedPlayers,...localRows.filter(p=>!sharedNames.has(p.name.toLowerCase()))]
+    .sort((a,b)=>(b.items||0)-(a.items||0)||(a.name||"").localeCompare(b.name||""));
+  $("leaderStatus").textContent=sharedError
+    ?"Shared scores are unavailable. Showing scores saved on this device."
+    :sharedReady?"Scores are shared and update as players discover items."
+    :"Connecting to the shared leaderboard…";
+  $("leaderList").innerHTML=rows.length?rows.map((p,i)=>'<li class="player-row"><span>'+(i+1)+'. '+escapeHtml(p.name||"Unknown")+'</span><strong>'+((p.items||0))+' items</strong></li>').join(""):'<li class="note">No players yet. Sign in to join the board.</li>';
+  $("leaderPreviewList").innerHTML=rows.length?rows.slice(0,3).map((p,i)=>'<span class="leader-chip" role="listitem">'+(i+1)+'. '+escapeHtml(p.name||"Unknown")+' <b>'+((p.items||0))+'</b></span>').join(""):'<span role="listitem">No players yet</span>';
 }
 function escapeHtml(s){const e=document.createElement("span");e.textContent=s;return e.innerHTML}
-$("leaderBtn").onclick=()=>{renderLeaderboard();$("leader").classList.add("on")};
+let leaderReturnFocus=null;
+function openLeaderboard(){
+  leaderReturnFocus=document.activeElement;renderLeaderboard();$("leader").classList.add("on");$("leaderClose").focus();
+}
+function closeLeaderboard(){
+  $("leader").classList.remove("on");
+  if(leaderReturnFocus&&leaderReturnFocus.isConnected)leaderReturnFocus.focus();
+}
+$("leaderBtn").onclick=openLeaderboard;
 $("leaderPreviewMore").onclick=()=>$("leaderBtn").click();
-$("leaderClose").onclick=()=>$("leader").classList.remove("on");
+$("loginLeader").onclick=openLeaderboard;
+$("leaderClose").onclick=closeLeaderboard;
+$("leader").addEventListener("keydown",e=>{
+  if(e.key==="Escape"){e.preventDefault();closeLeaderboard()}
+  else if(e.key==="Tab"){e.preventDefault();$("leaderClose").focus()}
+});
 $("loginSave").onclick=()=>{
   const enteredName=$("loginName").value.trim().replace(/\s+/g," "),password=$("loginPassword").value;
   let name=enteredName;
@@ -769,6 +914,7 @@ function paintLand(){
 /* ===== Make-your-own-recipe panel ===== */
 const saveCU=()=>{try{localStorage.setItem(CK,JSON.stringify(CU))}catch(e){}};
 let shareChannel=null;
+let bannerTimer;
 try{
   shareChannel=new BroadcastChannel("mossember.shared");
   shareChannel.onmessage=e=>{
@@ -814,11 +960,13 @@ $("msave").onclick=()=>{
   let r=nameToId(name);
   if(!r){let id=slug(name);if(id==="c_")id="c_thing";const base=id;let n=1;while(E[id])id=base+(++n);
     E[id]=CU.things[id]=[$("mg").value,name,$("mc").value];r=id}
-  CU.recipes.push([a,b,r]);R[key]=r;saveCU();drawTray();renderMine();
-  if(shareChannel)shareChannel.postMessage({type:"recipe",player:player&&player.name||"A player",things:CU.things,recipe:[a,b,r]});
+  const recipe=[a,b,r];
+  CU.recipes.push(recipe);R[key]=r;saveCU();drawTray();renderMine();
+  publishSharedRecipe(recipe);
+  if(shareChannel)shareChannel.postMessage({type:"recipe",player:player&&player.name||"A player",things:CU.things,recipe});
   $("maker").classList.remove("on");$("mn").value="";
   spawn(a);spawn(b);toast("Saved! Drag "+E[a][1]+" onto "+E[b][1]+" to make "+E[r][1]+".","new")};
-paintLand();applyPrefs();drawTray();renderLeaderboard();
+paintLand();applyPrefs();drawTray();renderLeaderboard();connectSharedLeaderboard();
 </script>
 </body>
 </html>
