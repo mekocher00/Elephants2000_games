@@ -198,6 +198,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
     </select>
     <button class="t alt" id="big">Bigger text</button>
     <button class="t alt" id="reset">Start over</button>
+    <button class="t alt" id="signOut" hidden>Sign out / switch player</button>
     <button class="t" id="close">Done</button>
     <p class="note">Progress is saved for your signed-in player on this device.</p>
   </div>
@@ -802,6 +803,18 @@ $("theme").onchange=e=>{P.theme=e.target.value;applyPrefs()};
 $("big").onclick=()=>{P.big=!P.big;applyPrefs()};
 $("gear").onclick=()=>$("menu").classList.add("on");
 $("close").onclick=()=>$("menu").classList.remove("on");
+$("signOut").onclick=()=>{
+  if(!player)return;
+  saveProfile();
+  try{localStorage.removeItem(PLAYER_KEY)}catch(e){toast("Could not sign out. Please try again.");return}
+  player=null;found=["earth","water","fire","air"];recent=[];fresh=null;
+  board.innerHTML="";drawTray();renderLeaderboard();
+  $("menu").classList.remove("on");
+  $("loginName").value="";$("loginPassword").value="";
+  $("loginMsg").textContent="Use the same player name to return to its saved progress on this browser. Names are not case-sensitive.";
+  $("login").classList.add("on");$("loginName").focus();
+  toast("Signed out. Your progress is saved on this browser.");
+};
 $("reset").onclick=()=>{if(confirm("Start over? This erases everything you've found.")){found=["earth","water","fire","air"];fresh=null;recent=[];save();board.innerHTML="";drawTray();$("menu").classList.remove("on");toast("Fresh start. Drag things onto the table.")}};
 
 function renderLeaderboard(){
@@ -859,10 +872,11 @@ $("loginSave").onclick=()=>{
   $("q").value="";
   fresh=null;
   drawTray();
-  saveProfile();save();$("login").classList.remove("on");toast("Welcome, "+name+"!");
+  saveProfile();save();$("signOut").hidden=false;$("login").classList.remove("on");toast("Welcome, "+name+"!");
 };
 if(!player){setTimeout(()=>$("login").classList.add("on"),300)}
 else if(!player.hintAt)player.hintAt=found.length;
+$("signOut").hidden=!player;
 
 let encycCategory="All";
 function recipeKeysForItem(id){const result=[];Object.keys(R).forEach(k=>{if(R[k]===id){const[a,b]=k.split("+");result.push([a,b])}});return result}
