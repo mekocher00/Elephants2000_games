@@ -60,6 +60,9 @@ h1 span{color:var(--ember)}
 .leader-panel{max-height:min(88dvh,720px);overflow-y:auto;align-content:start}
 .leader-list{max-height:55dvh;overflow-y:auto;margin:0;padding:0;list-style:none}
 .encyc-home,.encyc-items{display:grid;gap:10px}
+.encyc-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.encyc-heading h2{margin:0}
+.encyc-dismiss{flex:none;width:38px;height:38px;display:grid;place-items:center;padding:0;border:1px solid var(--line2);border-radius:50%;background:var(--fill);color:var(--text);font:inherit;font-size:1.6rem;line-height:1;cursor:pointer}
 .encyc-stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .encyc-stat{padding:10px;border:1px solid var(--line);border-radius:14px;text-align:center;background:var(--fill)}
 .encyc-stat b{display:block;font-size:1.35rem;color:var(--ember)}
@@ -170,7 +173,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 </div>
 <div class="scrim" id="encyc">
   <div class="panel encyclopedia-panel">
-    <h2>Encyclopedia</h2>
+    <div class="encyc-heading"><h2>Encyclopedia</h2><button class="encyc-dismiss" id="encycDismiss" type="button" aria-label="Close encyclopedia">×</button></div>
     <div class="trayhead">
       <button class="t alt" id="encycHomeTab">Home</button>
       <button class="t alt" id="encycItemsTab">Items</button>
@@ -617,6 +620,13 @@ function sharedThing(id){
   const thing=E[id];
   return thing?{drawing:thing[0],name:thing[1],color:thing[2]}:null;
 }
+function alertSharedRecipe(playerName,a,b,result){
+  const banner=$("shareBanner");
+  banner.textContent=playerName+" shared a recipe: "+E[a][1]+" + "+E[b][1]+" → "+E[result][1];
+  banner.classList.add("show");
+  clearTimeout(bannerTimer);
+  bannerTimer=setTimeout(()=>banner.classList.remove("show"),8000);
+}
 function publishSharedRecipe(recipe){
   const [a,b,result]=recipe,[first,second]=[a,b].sort();
   const recipeId=sharedRecipeId(a,b);
@@ -665,11 +675,7 @@ function applySharedRecipe(record,ownerUid,announce){
     renderEncyclopediaHome();renderEncyclopediaList();
   }
   if(announce){
-    const banner=$("shareBanner");
-    banner.textContent=record.player+" shared a recipe: "+E[record.a][1]+" + "+E[record.b][1]+" → "+E[record.result][1];
-    banner.classList.add("show");
-    clearTimeout(bannerTimer);
-    bannerTimer=setTimeout(()=>banner.classList.remove("show"),8000);
+    alertSharedRecipe(record.player,record.a,record.b,record.result);
   }
 }
 async function connectSharedLeaderboard(){
@@ -788,7 +794,7 @@ $("q").oninput=drawTray;
 $("clear").onclick=()=>board.querySelectorAll(".tok").forEach(n=>n.remove());
 $("hint").onclick=()=>{
   if(!player||typeof player.hintAt==="undefined")return toast("Sign in before using hints.");
-  const remaining=10-(found.length-(player.hintAt||0));
+  const remaining=5-(found.length-(player.hintAt||0));
   if(remaining>0){toast("Create "+remaining+" more item"+(remaining===1?"":"s")+" before another hint.");return}
   const open=Object.keys(R).filter(k=>{const[a,b]=k.split("+");return !found.includes(R[k])&&found.includes(a)&&found.includes(b)});
   if(!open.length){toast("No hints right now. Make something new to unlock more.");return}
@@ -914,6 +920,7 @@ function openEncyclopediaItem(id){
 $("encycSearch").oninput=renderEncyclopediaList;
 $("encycBtn").onclick=()=>{$("encyc").classList.add("on");renderEncyclopediaHome();renderEncyclopediaItems();$("encycHome").hidden=false;$("encycItems").hidden=true};
 $("encycClose").onclick=()=>$("encyc").classList.remove("on");
+$("encycDismiss").onclick=()=>$("encyc").classList.remove("on");
 $("encycHomeTab").onclick=()=>{$("encycHome").hidden=false;$("encycItems").hidden=true;renderEncyclopediaHome()};
 $("encycItemsTab").onclick=()=>{$("encycHome").hidden=true;$("encycItems").hidden=false;renderEncyclopediaItems()};
 addEventListener("storage",e=>{if(e.key===PLAYERS_KEY)renderLeaderboard()});
@@ -937,8 +944,7 @@ try{
     Object.keys(msg.things).forEach(id=>{if(!E[id]){E[id]=msg.things[id];CU.things[id]=msg.things[id];changed=true}});
     const r=msg.recipe;if(!CU.recipes.some(x=>x.join("|")===r.join("|"))){CU.recipes.push(r);changed=true}
     if(changed&&E[r[0]]&&E[r[1]]&&E[r[2]]){R[[r[0],r[1]].sort().join("+")]=r[2];saveCU();drawTray();fillMaker();
-      const banner=$("shareBanner");banner.textContent=(msg.player||"A player")+" shared a recipe: "+E[r[0]][1]+" + "+E[r[1]][1]+" → "+E[r[2]][1];banner.classList.add("show");
-      setTimeout(()=>banner.classList.remove("show"),8000)}
+      alertSharedRecipe(msg.player||"A player",r[0],r[1],r[2])}
   };
 }catch(e){}
 const slug=n=>"c_"+n.toLowerCase().replace(/[^a-z0-9]+/g,"");
