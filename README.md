@@ -6,8 +6,19 @@ The game stores its leaderboard and player-created recipes in the Firebase
 Realtime Database configured in `index.html`. Both are readable by everyone;
 Firebase anonymous authentication allows each browser to write only to its own
 user-ID branch. The player name and score are client-submitted, so this is not a
-cheat-proof competition. Anonymous identities are specific to a browser and can
-change if its site data is cleared.
+cheat-proof competition. The board combines entries with the same name
+(case-insensitive), showing the one with the highest item count so a changed
+anonymous browser ID does not create multiple visible rows. Old duplicate
+records remain in Firebase because clients cannot delete another anonymous
+user's data. Anonymous identities are specific to a browser and can change if
+its site data is cleared.
+
+The remembered player name and discovered-item inventory are saved locally.
+When Firebase still recognizes the browser's anonymous identity, the game can
+restore the matching player name automatically. Firebase stores leaderboard
+scores and shared recipes, not each player's discovered-item inventory; clearing
+browser site data can therefore require signing in again and cannot recover the
+local inventory.
 
 To enable the shared board in the Firebase project:
 

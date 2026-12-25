@@ -575,7 +575,7 @@ let found=["earth","water","fire","air"],fresh=null,P={theme:"paper",big:false},
 try{const s=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(s)&&s.length)found=s.filter(x=>E[x])}catch(e){}
 try{Object.assign(P,JSON.parse(localStorage.getItem(PK))||{})}catch(e){}
 const $=id=>document.getElementById(id),board=$("board"),tray=$("tray");
-const PLAYER_KEY="mossember.player",PLAYERS_KEY="mossember.players";
+const PLAYER_KEY="mossember.player",PLAYERS_KEY="mossember.players",SIGNED_OUT_KEY="mossember.player.signedOut";
 const firebaseConfig={
   apiKey:"AIzaSyAiczKby-ItSTf3DkqZ9XTJZjLLvWV0s-M",
   authDomain:"moss-ember.firebaseapp.com",
@@ -593,10 +593,14 @@ const playerProfiles=()=>{try{return JSON.parse(localStorage.getItem(PLAYERS_KEY
 const normalizePlayerName=name=>name.trim().replace(/\s+/g," ").toLowerCase();
 const playerProgressKey=name=>"mossember.progress."+encodeURIComponent(normalizePlayerName(name));
 const loadPlayerProgress=name=>{try{return JSON.parse(localStorage.getItem(playerProgressKey(name)))||null}catch(e){return null}};
+function playerStorageAvailable(){
+  try{const key="mossember.storageCheck";localStorage.setItem(key,"ok");localStorage.removeItem(key);return true}
+  catch(error){console.error("Could not access player storage:",error);return false}
+}
 const saveProfile=()=>{if(!player)return;
   const players=playerProfiles(),canonical=normalizePlayerName(player.name);
   Object.keys(players).forEach(name=>{if(normalizePlayerName(name)===canonical&&name!==player.name)delete players[name]});
-  player.items=found.length;player.updated=Date.now();players[player.name]=player;
+  player.items=Math.max(found.length,Number(player.items)||0);player.updated=Date.now();players[player.name]=player;
   try{
     localStorage.setItem(PLAYERS_KEY,JSON.stringify(players));
     localStorage.setItem(PLAYER_KEY,JSON.stringify(player));
@@ -607,7 +611,7 @@ const saveProfile=()=>{if(!player)return;
 };
 function publishSharedProfile(){
   if(!player||!sharedDb||!sharedRef||!sharedSet||!sharedUid)return;
-  const profile={name:player.name,items:found.length,updated:Date.now()};
+  const profile={name:player.name,items:Math.max(found.length,Number(player.items)||0),updated:Date.now()};
   sharedSet(sharedRef(sharedDb,"leaderboard/"+sharedUid),profile).catch(error=>{
     console.error("Could not publish leaderboard score:",error);
     sharedError=true;renderLeaderboard();
@@ -678,6 +682,29 @@ function applySharedRecipe(record,ownerUid,announce){
     alertSharedRecipe(record.player,record.a,record.b,record.result);
   }
 }
+function restorePlayerFromSharedProfile(profile){
+  if(player||!profile||!safeSharedName(profile.name))return false;
+  try{if(localStorage.getItem(SIGNED_OUT_KEY)==="1")return false}catch(e){return false}
+  const normalized=normalizePlayerName(profile.name),profiles=playerProfiles();
+  const localKey=Object.keys(profiles).find(name=>normalizePlayerName(name)===normalized);
+  const localProfile=localKey?profiles[localKey]:null;
+  const saved=loadPlayerProgress(profile.name);
+  player={...(localProfile||{}),name:profile.name,hintAt:localProfile&&typeof localProfile.hintAt==="number"?localProfile.hintAt:found.length,
+    items:Math.max(Number(profile.items)||0,found.length),updated:Number(profile.updated)||Date.now()};
+  if(saved&&Array.isArray(saved.found)){
+    found=saved.found.filter(id=>E[id]);
+    recent=Array.isArray(saved.recent)?saved.recent.filter(id=>E[id]):[];
+    if(!found.length)found=["earth","water","fire","air"];
+  }
+  clearTimeout(loginPromptTimer);
+  $("login").classList.remove("on");
+  $("signOut").hidden=false;
+  $("loginName").value=profile.name;
+  drawTray();
+  saveProfile();
+  save();
+  return true;
+}
 async function connectSharedLeaderboard(){
   try{
     const [appSdk,authSdk,dbSdk]=await Promise.all([
@@ -689,6 +716,11 @@ async function connectSharedLeaderboard(){
     await auth.authStateReady();
     const user=auth.currentUser||(await authSdk.signInAnonymously(auth)).user;
     sharedDb=dbSdk.getDatabase(app);sharedRef=dbSdk.ref;sharedSet=dbSdk.set;sharedUid=user.uid;
+    try{
+      const ownProfile=await dbSdk.get(dbSdk.ref(sharedDb,"leaderboard/"+sharedUid));
+      if(ownProfile.exists())restorePlayerFromSharedProfile(ownProfile.val());
+    }catch(error){console.error("Could not restore the remembered player:",error)}
+    if(!player)showLoginPrompt();
     dbSdk.onValue(dbSdk.ref(sharedDb,"leaderboard"),snapshot=>{
       const entries=snapshot.val()||{};
       sharedPlayers=Object.entries(entries).filter(([,p])=>p&&typeof p.name==="string"&&Number.isFinite(Number(p.items)))
@@ -719,6 +751,7 @@ async function connectSharedLeaderboard(){
   }catch(error){
     console.error("Could not connect to Firebase leaderboard:",error);
     sharedError=true;renderLeaderboard();
+    if(!player)showLoginPrompt();
   }
 }
 let recent=[];
@@ -730,6 +763,7 @@ if(player){
     found=saved.found.filter(id=>E[id]);
     if(!found.length)found=["earth","water","fire","air"];
     recent=Array.isArray(saved.recent)?saved.recent.filter(id=>E[id]):[];
+    if(found.length!==saved.found.length)save();
   }else saveProfile();
 }
 function toast(t,k){const e=$("toast");e.textContent=t;e.className="toast show "+(k||"");clearTimeout(tt);tt=setTimeout(()=>e.classList.remove("show"),k==="new"?3800:2400)}
@@ -812,7 +846,7 @@ $("close").onclick=()=>$("menu").classList.remove("on");
 $("signOut").onclick=()=>{
   if(!player)return;
   saveProfile();
-  try{localStorage.removeItem(PLAYER_KEY)}catch(e){toast("Could not sign out. Please try again.");return}
+  try{localStorage.setItem(SIGNED_OUT_KEY,"1");localStorage.removeItem(PLAYER_KEY)}catch(e){toast("Could not sign out. Please try again.");return}
   player=null;found=["earth","water","fire","air"];recent=[];fresh=null;
   board.innerHTML="";drawTray();renderLeaderboard();
   $("menu").classList.remove("on");
@@ -826,10 +860,13 @@ $("reset").onclick=()=>{if(confirm("Start over? This erases everything you've fo
 function renderLeaderboard(){
   const local=playerProfiles();
   if(player)local[player.name]=player;
-  const sharedNames=new Set(sharedPlayers.map(p=>p.name.toLowerCase()));
-  const localRows=Object.values(local).filter(p=>p&&typeof p.name==="string");
-  const rows=[...sharedPlayers,...localRows.filter(p=>!sharedNames.has(p.name.toLowerCase()))]
-    .sort((a,b)=>(b.items||0)-(a.items||0)||(a.name||"").localeCompare(b.name||""));
+  const byName=new Map();
+  [...sharedPlayers,...Object.values(local)].filter(p=>p&&typeof p.name==="string").forEach(p=>{
+    const key=normalizePlayerName(p.name),current=byName.get(key);
+    if(!current||(Number(p.items)||0)>(Number(current.items)||0)
+      ||((Number(p.items)||0)===(Number(current.items)||0)&&(Number(p.updated)||0)>(Number(current.updated)||0)))byName.set(key,p);
+  });
+  const rows=[...byName.values()].sort((a,b)=>(b.items||0)-(a.items||0)||(a.name||"").localeCompare(b.name||""));
   $("leaderStatus").textContent=sharedError
     ?"Shared scores are unavailable. Showing scores saved on this device."
     :sharedReady?"Scores are shared and update as players discover items."
@@ -859,13 +896,15 @@ $("loginSave").onclick=()=>{
   let name=enteredName;
   if(!name)return $("loginMsg").textContent="Enter a player name.";
   if(password!=="1234")return $("loginMsg").textContent="Password must be 1234.";
+  if(!playerStorageAvailable())return $("loginMsg").textContent="This browser is blocking saved game data. Allow site storage, then try again so your profile is remembered.";
+  try{localStorage.removeItem(SIGNED_OUT_KEY)}catch(e){return $("loginMsg").textContent="Could not save your sign-in on this device. Check browser storage settings."}
   const previousPlayer=player,previousName=previousPlayer&&normalizePlayerName(previousPlayer.name);
   if(previousPlayer)saveProfile();
   const profiles=playerProfiles(),existingKey=Object.keys(profiles).find(key=>normalizePlayerName(key)===normalizePlayerName(enteredName));
   const existing=existingKey?profiles[existingKey]:null;
   if(existing)name=existing.name||existingKey;
   const progress=loadPlayerProgress(name);
-  player={...(existing||{}),name,hintAt:existing&&typeof existing.hintAt==="number"?existing.hintAt:found.length,items:found.length,updated:Date.now()};
+  player={...(existing||{}),name,hintAt:existing&&typeof existing.hintAt==="number"?existing.hintAt:found.length,items:Math.max(found.length,Number(existing&&existing.items)||0),updated:Date.now()};
   if(progress&&Array.isArray(progress.found)){
     found=progress.found.filter(id=>E[id]);
     if(!found.length)found=["earth","water","fire","air"];
@@ -880,7 +919,12 @@ $("loginSave").onclick=()=>{
   drawTray();
   saveProfile();save();$("signOut").hidden=false;$("login").classList.remove("on");toast("Welcome, "+name+"!");
 };
-if(!player){setTimeout(()=>$("login").classList.add("on"),300)}
+let loginPromptTimer=null;
+function showLoginPrompt(){if(!player)$("login").classList.add("on")}
+if(!player){
+  let explicitSignOut=false;try{explicitSignOut=localStorage.getItem(SIGNED_OUT_KEY)==="1"}catch(e){}
+  loginPromptTimer=setTimeout(showLoginPrompt,explicitSignOut?200:5000);
+}
 else if(!player.hintAt)player.hintAt=found.length;
 $("signOut").hidden=!player;
 
